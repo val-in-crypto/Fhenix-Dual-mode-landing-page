@@ -44,13 +44,23 @@
   requestAnimationFrame(loop);
 
   /* ---------- stage: each illustration drawn at its Figma size, then scaled ---------- */
-  const stage = (fig, W, H) => {
+  // crop (optional): on phones show only a window of the drawing, crop.w wide, starting at st.cx
+  const stage = (fig, W, H, crop) => {
     fig.classList.add('stagefig');
-    fig.style.aspectRatio = `${W}/${H}`;
     const st = div('stage', fig);
     st.style.width = W + 'px'; st.style.height = H + 'px';
-    const fit = () => { st.k = fig.clientWidth / W; st.style.transform = `scale(${st.k})`; };
-    new ResizeObserver(fit).observe(fig); fit();
+    const mq = crop && matchMedia('(max-width:760px)');
+    st.cx = 0; st.vw = W; st.cropped = false;
+    st.place = () => { st.style.transform = `translate(${(-st.cx * st.k).toFixed(2)}px,0) scale(${st.k})`; };
+    const fit = () => {
+      st.cropped = !!(mq && mq.matches);
+      st.vw = st.cropped ? crop.w : W;
+      if (!st.cropped) st.cx = 0; else if (crop.x != null) st.cx = crop.x;
+      fig.style.aspectRatio = `${st.vw}/${H}`;
+      fig.classList.toggle('cropped', st.cropped);
+      st.k = fig.clientWidth / st.vw; st.place();
+    };
+    new ResizeObserver(fit).observe(fig); if (mq) mq.addEventListener('change', fit); fit();
     return st;
   };
   const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
@@ -529,7 +539,7 @@
       scrub(() => ctx.fillRect(295, 107, 48, 48));
       scrub(() => { ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(176, 40); ctx.lineTo(300, 112); ctx.moveTo(176, 200); ctx.lineTo(300, 152); ctx.stroke(); });
       const g = grid(sh, { ink: isAccent, bg: isConf, region: [TOP] });
-      const st = stage(fig, 1312, 640);
+      const st = stage(fig, 1312, 640, { w: 690, x: 0 });
       const L = { rest: canvas(sh, 'rest'), bot: canvas(sh), mid: canvas(sh), top: canvas(sh) };
       const T = grow(TOP, 1.5), M = grow(MID, 1.5), B = grow(BOT, 1.5);
       drawLayer(L.rest, sh, { minus: [T, M, B] });
@@ -550,7 +560,12 @@
       svg.innerHTML = '<rect x="16" y="40" width="160" height="160" fill="none" stroke="#0AD9DC"/><path class="ld" stroke="#0AD9DC" fill="none"/><rect class="halo" width="42" height="42" fill="none" stroke="#fff" stroke-width="3" opacity=".9"/><rect class="sq" width="40" height="40" fill="none" stroke="#0AD9DC"/><rect class="m1" width="6" height="6" fill="#0AD9DC"/><rect x="13" y="37" width="6" height="6" fill="#0AD9DC"/>' +
         '<polygon class="pulse" points="400,422 456.12,454.4 456.12,479.6 400,512 343.88,479.6 343.88,454.4"/>';
       over.appendChild(svg);
-      const tagEls = TAGS.map(t => { const s = document.createElement('span'); s.className = 'tagx' + (t.slab ? ' on-slab' : ''); s.textContent = t.t; s.style.left = t.x + 'px'; s.style.top = t.y + 'px'; over.appendChild(s); return s; });
+      const tagEls = TAGS.map(t => { const s = document.createElement('span'); s.className = 'tagx' + (t.slab ? ' on-slab' : '') + (t.x > 700 ? ' side' : ''); s.textContent = t.t; s.style.left = t.x + 'px'; s.style.top = t.y + 'px'; over.appendChild(s); return s; });
+      // phones: the labels that sit right of the stack are listed under it instead, top layer first
+      const legend = document.createElement('ol'); legend.className = 's03-legend label-s';
+      legend.innerHTML = TAGS.filter(t => t.x > 700).map(t => `<li><i></i><span>${t.t}</span></li>`).join('');
+      fig.after(legend);
+      const legEls = $$('span', legend);
       fig.classList.add('ready');
       const zx = zc.getContext('2d');
       const ld = $('.ld', svg), halo = $('.halo', svg), sq = $('.sq', svg), m1 = $('.m1', svg), pulse = $('.pulse', svg);
@@ -584,7 +599,7 @@
         const h = sticky.offsetHeight;
         const stick = Math.max(72, (innerHeight - h) / 2);
         pin.style.setProperty('--stick', stick + 'px');
-        pin.style.height = (h + innerHeight * 1.5) + 'px';
+        pin.style.height = (h + innerHeight * (st.cropped ? 0.9 : 1.5)) + 'px';   // phones: a shorter scrub
         pin._stick = stick;
       };
       layout(); addEventListener('resize', layout); new ResizeObserver(layout).observe(sticky);
@@ -592,6 +607,7 @@
       const finish = () => {
         isDone = true; fig.classList.add('done');
         tagEls.forEach((el, i) => setTimeout(() => { el._dec = false; decrypt(el); }, 200 + i * 60));
+        legend.classList.add('in'); legEls.forEach((el, i) => setTimeout(() => { el._dec = false; decrypt(el); }, 260 + i * 60));
         setTimeout(() => { pulse.classList.remove('go'); void pulse.getBBox(); pulse.classList.add('go'); tagEls[6].classList.remove('flash'); void tagEls[6].offsetWidth; tagEls[6].classList.add('flash'); }, 700);
         t0 = performance.now();
       };
@@ -605,7 +621,7 @@
         L.top.style.transform = `translateY(${((1 - gp) * 244.8).toFixed(2)}px)`;
         L.mid.style.transform = `translateY(${((1 - gp) * 122.4).toFixed(2)}px)`;
         if (gp > 0.985 && !isDone) finish();
-        if (gp < 0.9 && isDone) { isDone = false; fig.classList.remove('done'); }
+        if (gp < 0.9 && isDone) { isDone = false; fig.classList.remove('done'); legend.classList.remove('in'); }
         if (isDone) {
           const th = th0 + (now - t0) / 18000 * Math.PI * 2;
           sqX = C.x + C.rx * Math.cos(th) - 20; sqY = C.y + C.ry * Math.sin(th) - 20;
@@ -828,7 +844,7 @@
       const PK = [152, 487, 822, 1162], HW = 112;
       const g0 = grid(sh, { ink: lightInk, bg: (r, g, b) => r > 240 && g > 240 && b > 240 });
       const YB = (g0.y0 / S) + Math.round((120 - g0.y0 / S) / 10) * 10; // row boundary nearest the field top
-      const st = stage(fig, 1312, 288);
+      const st = stage(fig, 1312, 288, { w: 520 });
       const base = canvas(sh), bx = base.getContext('2d');
       bx.drawImage(sh.c, 0, 0);
       bx.fillStyle = '#fff'; PK.forEach(cx => bx.fillRect((cx - HW) * S, 0, HW * 2 * S, YB * S));
@@ -861,6 +877,15 @@
         const n = Math.round(haze.length * 0.05);
         bx.fillStyle = 'rgba(255,255,255,.62)';
         for (let i = 0; i < n; i++) { const c = haze[(Math.random() * haze.length) | 0]; bx.fillRect(c.x, c.y, c.w, c.h); dim.push(c); }
+      });
+      // phones: the card in view picks its peak; the drawing pans to it
+      let cur = -2;
+      frames.add(() => {
+        if (!st.cropped || !seen(sec)) return;
+        let k = 0; cards.forEach((c, i) => { if (c.getBoundingClientRect().top < innerHeight * 0.62) k = i; });
+        if (k !== cur) { cur = k; hi(k); }
+        const to = clamp(PK[k] - 260, 0, 1312 - 520);
+        if (Math.abs(to - st.cx) > 0.3) { st.cx += (to - st.cx) * 0.09; st.place(); }
       });
       // scroll raises the four peaks, 120 ms apart; pins drop and blink
       const rows = Math.round(YB / 10), blinked = [0, 0, 0, 0];

@@ -428,3 +428,20 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
   .footer{padding:32px var(--pad)}
   .sep .meta .r{display:none}
 }
+
+/* ---------- phones ---------- */
+.s03-legend{display:none}
+.stagefig.cropped{overflow:hidden}
+@media (max-width:760px){
+  .tagx.side{display:none}
+  .s03-legend{display:flex;flex-direction:column;gap:10px;margin:4px 0 0;padding:0;list-style:none;color:var(--ink-2)}
+  .s03-legend li{display:flex;align-items:center;gap:10px;opacity:0;transform:translateY(4px);transition:opacity var(--d-ui) var(--ease-precise),transform var(--d-ui) var(--ease-precise)}
+  .s03-legend li i{flex:0 0 16px;height:1px;background:var(--ink-2)}
+  .s03-legend.in li{opacity:1;transform:none}
+  .s03-legend.in li:nth-child(2){transition-delay:.06s}.s03-legend.in li:nth-child(3){transition-delay:.12s}.s03-legend.in li:nth-child(4){transition-delay:.18s}
+  .s07 .s07-ill{position:sticky;top:0;z-index:3;background:var(--paper);border-bottom:1px solid var(--line-strong)}
+  .s05.playing .step:not(.on){opacity:1}
+  .s08-fig{width:118%;max-width:none;margin:8px 0 0 -11%;flex:none}
+}
+@media (max-width:760px){.cropped .tagx{font-size:17px;line-height:24px;padding:4px 8px}}
+.hero{overflow-x:clip}
