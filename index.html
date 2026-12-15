@@ -16,44 +16,40 @@
 <div class="rail-r" aria-hidden="true"></div>
 
 <header class="nav" id="top">
-  <a class="wordmark mono-m" href="#top">Fhenix</a>
-  <nav class="nav-right">
-    <div class="links">
-      <a href="#production">fUSD</a><span class="pipe">|</span><a href="#faq">Disclosure</a><span class="pipe">|</span><a href="#how">For your CTO</a>
-    </div>
-    <a class="btn btn-secondary btn-48" href="#contact"><span>Talk to the team</span><img class="arrow" src="assets/ui/pixel-arrow.svg" width="8" height="12" alt=""></a>
-  </nav>
+  <a class="logo" href="#top"><img src="assets/brand/logo-nav.svg" width="130" height="24" alt="Fhenix"></a>
+  <div class="nav-panel" id="nav-menu">
+    <nav class="nav-links" aria-label="Sections"><a href="#model">The model</a><a href="#how">How it works</a><a href="#production">fUSD</a><a href="#faq">FAQ</a></nav>
+    <a class="btn btn-primary nav-cta" href="#contact"><span>Talk to us</span><img class="arrow" src="assets/ui/pixel-arrow-primary.svg" width="8" height="12" alt=""></a>
+  </div>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav-menu" aria-label="Open menu"><img src="assets/ui/menu.svg" width="24" height="24" alt=""></button>
 </header>
 
 <!-- S01 HERO -->
 <section class="hero" data-section="01" aria-labelledby="hero-h">
   <div class="hero-marks" aria-hidden="true"><b class="reg" style="left:calc(var(--rail) - 3px)"></b><b class="reg reg-mid"></b><i class="tick-v"></i></div>
   <div class="hero-copy">
-    <p class="eyebrow mono-m"><span class="mode-mark"></span><span data-decrypt>Dual mode | Live on Arbitrum and Ethereum</span></p>
     <h1 id="hero-h" class="hero-h" data-lines><span>One asset</span><span>Two modes</span></h1>
     <p class="body-l hero-sub" data-rise>A public balance and an encrypted balance, behind one ERC-20 address and one total supply. The holder decides, transaction by transaction, how much the chain gets to see.</p>
     <div class="ctas" data-rise>
-      <a class="btn btn-primary btn-48" href="#contact"><span>Request the technical brief</span><img class="arrow" src="assets/ui/pixel-arrow-primary.svg" width="8" height="12" alt=""></a>
+      <a class="btn btn-primary btn-48" href="#contact"><span>Build with dual-mode</span><img class="arrow" src="assets/ui/pixel-arrow-primary.svg" width="8" height="12" alt=""></a>
       <a class="btn btn-link btn-48" href="#how"><span>See how it works</span><img class="arrow" src="assets/ui/pixel-arrow.svg" width="8" height="12" alt=""></a>
     </div>
   </div>
   <figure class="hero-ill" id="hero-fig">
     <img class="ill" src="assets/hero/hero@2x.png" width="816" height="720" alt="A coin cut by a cyan shield sheet: the right half is a public engraved face, the left half has turned into encrypted ciphertext.">
   </figure>
-  <p class="hero-caption label-s" data-decrypt>Fhenix makes any token, dollar or fund share switchable between public and confidential without a bridge, a wrapper or a new chain.</p>
 </section>
 
 <!-- S02 -->
 <section class="sec" data-sep="02|The problem">
   <div class="body">
-    <h2 class="d-xl w-864" data-lines><span>Until now, privacy onchain</span><span>meant a second token</span></h2>
+    <h2 class="d-xl w-864 flow" data-lines><span>Until now, privacy onchain</span><span>meant a second token</span></h2>
     <div class="split">
       <p class="body-l w-416" data-rise>Token issuers and holders have had two options. Each one gives up something the other has.</p>
       <div class="options" data-options>
         <div class="index-row">
           <p class="num-display" data-odo="1">1</p>
           <div class="ir-content">
-            <p class="label-s accent-ink" data-decrypt>OPTION 1</p>
             <p class="d-m">Stay on a standard ERC-20</p>
             <p class="body-m">It works with every exchange, wallet and DeFi protocol. Every balance and every transfer amount is public to anyone who looks.</p>
           </div>
@@ -61,7 +57,6 @@
         <div class="index-row">
           <p class="num-display" data-odo="2">2</p>
           <div class="ir-content">
-            <p class="label-s accent-ink" data-decrypt>OPTION 2</p>
             <p class="d-m twin" data-twin="Wrap it into a shielded token">Wrap it into a shielded token</p>
             <p class="body-m">Amounts become private, but the result is a different token at a different address. Existing integrations do not recognize it, liquidity splits in two, and users approve and wrap every time they cross over.</p>
           </div>
@@ -75,7 +70,7 @@
 <!-- S03 -->
 <section class="sec" id="model" data-sep="03|The model">
   <div class="body s03-head">
-    <h2 class="d-3xl" data-lines><span>One address. One supply.</span><span>Two <em>balances</em></span></h2>
+    <h2 class="d-3xl flow" data-lines><span>One address. One supply.</span><span>Two <em>balances</em></span></h2>
     <p class="body-l sub-offset" data-rise>The Dual ERC Token Standard adds a confidential balance to the token itself. Nothing is wrapped and no second asset is issued.</p>
   </div>
   <div class="s03-pin" id="s03-pin">
@@ -84,13 +79,12 @@
         <figure class="s03-ill" id="s03-fig">
           <img class="ill" src="assets/s03/model@2x.png" width="1312" height="640" alt="Exploded view of the token contract: a token contract base, an unshielded balance layer and a shielded balance layer above it, with a 4× zoom on the ciphertext.">
         </figure>
-        <div class="caption-row label-s"><span data-decrypt>FIG. 02 | TOKEN CONTRACT, EXPLODED VIEW</span><span>PUBLIC | SHIELDED</span></div>
       </div>
     </div>
   </div>
   <div class="diagram diagram-2">
     <div class="contract" id="balances">
-      <div class="contract-bar label-s"><span class="ink">TOKEN CONTRACT · one ERC-20 address</span><span class="ink-2">totalSupply() · one value for both modes</span></div>
+      <div class="contract-bar label-s"><span class="ink">TOKEN CONTRACT | one ERC-20 address</span><span class="ink-2 supply">totalSupply | one value for both modes</span></div>
       <div class="halves">
         <div class="half half-pub">
           <p class="label-s muted">UNSHIELDED BALANCE · ERC-20 MODE</p>
@@ -103,13 +97,13 @@
           <p class="body-m on-conf">An encrypted balance. Amounts are private. Sender, receiver and timing of confidential transfers stay visible onchain.</p>
         </div>
       </div>
+      <div class="supply-bar label-s ink-2">totalSupply | one value for both modes</div>
       <div class="mesh" id="mesh">
         <img class="m-pub" src="assets/s03/mesh-pub.svg" width="1312" height="200" alt="Cravat hatching from a US $100 note engraving: ink mesh on paper for public, accent mesh on deep teal for shielded.">
         <img class="m-sh" src="assets/s03/mesh-sh.svg" width="1312" height="200" alt="">
         <i class="seam"></i>
       </div>
     </div>
-    <div class="caption-row label-s"><span data-decrypt>FIG. 02 | CRAVAT HATCHING, US $100 NOTE | CROP 944,2186</span><span>PUBLIC | SHIELDED</span></div>
   </div>
   <div class="body note-wrap">
     <p class="holder-note body-l" data-rise><span class="mode-mark"></span><span>A holder can keep both balances at once: collateral on Aave in the morning, a private transfer in the afternoon, the same token throughout.</span></p>
@@ -125,11 +119,11 @@
     </div>
     <div class="table t-teal" data-table>
       <div class="row row-head"><div class="c-l"></div><div class="c-a"><i class="mk mk-o"></i><span class="label-s">UNSHIELDED (ERC-20 MODE)</span></div><div class="c-b"><i class="mk mk-acc"></i><span class="label-s">SHIELDED (fhERC-20 MODE)</span></div></div>
-      <div class="row"><div class="c-l label-m"><span class="accent-ink">01</span><span>DeFi composability</span></div><div class="c-a body-m" data-col="Unshielded">Full. Aave, Uniswap and the rest.</div><div class="c-b body-m" data-col="Shielded">Limited today. Built for private DeFi primitives to come.</div></div>
-      <div class="row"><div class="c-l label-m"><span class="accent-ink">02</span><span>Onchain privacy</span></div><div class="c-a body-m" data-col="Unshielded">None. Balance is public.</div><div class="c-b body-m" data-col="Shielded">Amounts are encrypted. The transfer graph is public.</div></div>
-      <div class="row"><div class="c-l label-m"><span class="accent-ink">03</span><span>Exchange and wallet support</span></div><div class="c-a body-m" data-col="Unshielded">Standard.</div><div class="c-b body-m" data-col="Shielded">Not supported yet.</div></div>
-      <div class="row"><div class="c-l label-m"><span class="accent-ink">04</span><span>Private transfers</span></div><div class="c-a body-m" data-col="Unshielded">No</div><div class="c-b body-m" data-col="Shielded">Yes</div></div>
-      <div class="row"><div class="c-l label-m"><span class="accent-ink">05</span><span>Private balances</span></div><div class="c-a body-m" data-col="Unshielded">No</div><div class="c-b body-m" data-col="Shielded">Yes</div></div>
+      <div class="row"><div class="c-l label-m"><span>DeFi composability</span></div><div class="c-a body-m" data-col="Unshielded">Full. Aave, Uniswap and the rest.</div><div class="c-b body-m" data-col="Shielded">Limited today. Built for private DeFi primitives to come.</div></div>
+      <div class="row"><div class="c-l label-m"><span>Onchain privacy</span></div><div class="c-a body-m" data-col="Unshielded">None. Balance is public.</div><div class="c-b body-m" data-col="Shielded">Amounts are encrypted. The transfer graph is public.</div></div>
+      <div class="row"><div class="c-l label-m"><span>Exchange and wallet support</span></div><div class="c-a body-m" data-col="Unshielded">Standard.</div><div class="c-b body-m" data-col="Shielded">Not supported yet.</div></div>
+      <div class="row"><div class="c-l label-m"><span>Private transfers</span></div><div class="c-a body-m" data-col="Unshielded">No</div><div class="c-b body-m" data-col="Shielded">Yes</div></div>
+      <div class="row"><div class="c-l label-m"><span>Private balances</span></div><div class="c-a body-m" data-col="Unshielded">No</div><div class="c-b body-m" data-col="Shielded">Yes</div></div>
     </div>
   </div>
 </section>
@@ -144,22 +138,19 @@
   </div>
   <div class="s05" id="s05">
     <div class="objects">
-      <figure class="obj" id="s05-1"><span class="tag label-s">01</span><img class="ill" src="assets/s05/01-shield.svg" width="416" height="296" alt="An engraved cube dropping into a cyan encrypted container."></figure>
-      <figure class="obj" id="s05-2"><span class="tag label-s accent-ink">02 | ENCRYPTED</span><img class="ill" src="assets/s05/02-packet@2x.png" width="416" height="296" alt="Two cubes exchanging an encrypted ASCII packet."></figure>
-      <figure class="obj" id="s05-3"><span class="tag label-s">03</span><img class="ill" src="assets/s05/03-unshield@2x.png" width="416" height="296" alt="An encrypted cube is unshielded, then claimed as a public cube."></figure>
+      <figure class="obj" id="s05-1"><img class="ill" src="assets/s05/01-shield.svg" width="416" height="296" alt="An engraved cube dropping into a cyan encrypted container."></figure>
+      <figure class="obj" id="s05-2"><img class="ill" src="assets/s05/02-packet@2x.png" width="416" height="296" alt="Two cubes exchanging an encrypted ASCII packet."></figure>
+      <figure class="obj" id="s05-3"><img class="ill" src="assets/s05/03-unshield@2x.png" width="416" height="296" alt="An encrypted cube is unshielded, then claimed as a public cube."></figure>
     </div>
     <div class="steps">
       <div class="step"><i class="callout"></i><i class="bar"></i>
-        <p class="num-display">01</p><p class="data-m">· shield</p>
-        <p class="h-m">Move funds into the encrypted balance</p>
+        <p class="num-display">01</p>        <p class="h-m">Move funds into the encrypted balance</p>
         <p class="body-m">Settles in a single transaction, so it can be chained with other DeFi calls in the same flow. No ERC-20 approval is needed.</p></div>
       <div class="step"><i class="callout"></i><i class="bar"></i>
-        <p class="num-display">02</p><p class="data-m">· confidentialTransfer</p>
-        <p class="h-m">Send an encrypted amount</p>
+        <p class="num-display">02</p>        <p class="h-m">Send an encrypted amount</p>
         <p class="body-m">The contract computes on the ciphertext. If the amount exceeds the balance, the transfer moves zero and does not revert, so a failed transaction never reveals what the sender holds.</p></div>
       <div class="step"><i class="callout"></i><i class="bar"></i>
-        <p class="num-display">03</p><p class="data-m">· unshield, then claim</p>
-        <p class="h-m">Return funds to the public balance</p>
+        <p class="num-display">03</p>        <p class="h-m">Return funds to the public balance</p>
         <p class="body-m">Two steps, because this crosses from encrypted state to cleartext: request the unshield, then claim once the burned amount has been decrypted and proven.</p></div>
     </div>
   </div>
@@ -168,17 +159,17 @@
 <!-- S06 -->
 <section class="sec" data-sep="06|Dual vs. wrapping">
   <div class="body">
-    <h2 class="d-xl w-976" data-lines><span>What changes when the token</span><span>does the work itself</span></h2>
+    <h2 class="d-xl w-976 flow" data-lines><span>What changes when the token</span><span>does the work itself</span></h2>
     <div class="table t-cyan" data-table data-wash>
       <i class="wash" aria-hidden="true"></i>
       <div class="row row-head"><div class="c-l"></div><div class="c-a"><i class="mk mk-o"></i><span class="label-s">WRAPPED TOKEN</span></div><div class="c-b"><i class="mk mk-ink"></i><span class="label-s">DUAL ERC</span></div></div>
-      <div class="row row-big"><div class="c-l label-m"><span class="accent-ink">01</span><span>Tokens to hold and integrate</span></div>
+      <div class="row row-big"><div class="c-l label-m"><span>Tokens to hold and integrate</span></div>
         <div class="c-a" data-col="Wrapped"><p class="numeral muted">2</p><p class="label-s ink-2">(ERC-20 and fhERC-20)</p></div>
         <div class="c-b" data-col="Dual"><p class="numeral" data-countdown aria-label="1">1</p></div></div>
-      <div class="row"><div class="c-l label-m"><span class="accent-ink">02</span><span>ERC-20 approval to go private</span></div><div class="c-a body-m" data-col="Wrapped">Required</div><div class="c-b body-m" data-col="Dual">Not required</div></div>
-      <div class="row"><div class="c-l label-m"><span class="accent-ink">03</span><span>Balance display</span></div><div class="c-a body-m" data-col="Wrapped">Two separate tokens</div><div class="c-b body-m" data-col="Dual">One token. The encrypted part shows as an indicator.</div></div>
-      <div class="row"><div class="c-l label-m"><span class="accent-ink">04</span><span>Shield and unshield</span></div><div class="c-a body-m" data-col="Wrapped">Calls across two contracts</div><div class="c-b body-m" data-col="Dual">Internal to the token</div></div>
-      <div class="row"><div class="c-l label-m"><span class="accent-ink">05</span><span>Liquidity</span></div><div class="c-a body-m" data-col="Wrapped">Split between two assets</div><div class="c-b body-m" data-col="Dual">One asset, one supply</div></div>
+      <div class="row"><div class="c-l label-m"><span>ERC-20 approval to go private</span></div><div class="c-a body-m" data-col="Wrapped">Required</div><div class="c-b body-m" data-col="Dual">Not required</div></div>
+      <div class="row"><div class="c-l label-m"><span>Balance display</span></div><div class="c-a body-m" data-col="Wrapped">Two separate tokens</div><div class="c-b body-m" data-col="Dual">One token. The encrypted part shows as an indicator.</div></div>
+      <div class="row"><div class="c-l label-m"><span>Shield and unshield</span></div><div class="c-a body-m" data-col="Wrapped">Calls across two contracts</div><div class="c-b body-m" data-col="Dual">Internal to the token</div></div>
+      <div class="row"><div class="c-l label-m"><span>Liquidity</span></div><div class="c-a body-m" data-col="Wrapped">Split between two assets</div><div class="c-b body-m" data-col="Dual">One asset, one supply</div></div>
     </div>
   </div>
 </section>
@@ -186,15 +177,15 @@
 <!-- S07 -->
 <section class="sec" data-sep="07|Why it matters">
   <div class="body s07">
-    <h2 class="d-xl w-976" data-lines><span>What this gives issuers</span><span>and partners</span></h2>
+    <h2 class="d-xl w-976 flow" data-lines><span>What this gives issuers</span><span>and partners</span></h2>
     <figure class="s07-ill" id="s07-fig">
       <img class="ill" src="assets/s07/pointcloud@2x.png" width="1312" height="288" alt="An ASCII point cloud with four peaks, numbered 01 to 04, rising out of a flat field.">
     </figure>
     <div class="grid4" id="s07-cards">
-      <div class="gi" data-rise data-peak="0"><p class="label-m accent-ink">01</p><p class="h-m">Nothing existing breaks</p><p class="body-m">The public side is a plain ERC-20. Listings, wallets and DeFi integrations that work today keep working with no changes.</p></div>
-      <div class="gi" data-rise data-peak="1"><p class="label-m accent-ink">02</p><p class="h-m">Liquidity stays whole</p><p class="body-m">One address and one supply. There is no shielded twin competing with the original for depth.</p></div>
-      <div class="gi" data-rise data-peak="2"><p class="label-m accent-ink">03</p><p class="h-m">Privacy is a setting</p><p class="body-m">A holder shields what needs to be confidential and leaves the rest public. Moving between the two is a function call on the same token.</p></div>
-      <div class="gi" data-rise data-peak="3"><p class="label-m accent-ink">04</p><p class="h-m">Clear about what is visible</p><p class="body-m">Dual encrypts amounts and balances. It does not hide who transacts with whom or when. That is a deliberate line, and we state it plainly.</p></div>
+      <div class="gi" data-rise data-peak="0"><p class="h-m">Nothing existing breaks</p><p class="body-m">The public side is a plain ERC-20. Listings, wallets and DeFi integrations that work today keep working with no changes.</p></div>
+      <div class="gi" data-rise data-peak="1"><p class="h-m">Liquidity stays whole</p><p class="body-m">One address and one supply. There is no shielded twin competing with the original for depth.</p></div>
+      <div class="gi" data-rise data-peak="2"><p class="h-m">Privacy is a setting</p><p class="body-m">A holder shields what needs to be confidential and leaves the rest public. Moving between the two is a function call on the same token.</p></div>
+      <div class="gi" data-rise data-peak="3"><p class="h-m">Clear about what is visible</p><p class="body-m">Dual encrypts amounts and balances. It does not hide who transacts with whom or when. That is a deliberate line, and we state it plainly.</p></div>
     </div>
   </div>
 </section>
@@ -203,7 +194,7 @@
 <section class="sec sec-accent" id="production" data-sep="08|In production">
   <div class="s08">
     <div class="s08-copy">
-      <h2 class="d-xl" data-lines><span>Fhenix's stablecoin</span><span>runs on Dual too.</span></h2>
+      <h2 class="d-xl flow" data-lines><span>Fhenix's stablecoin</span><span>runs on Dual too.</span></h2>
       <p class="h-m w-446" data-rise>Public when you need DeFi, shielded when you need privacy</p>
       <p class="body-l w-528" data-rise>fUSD is built on the Dual standard. Holders use it in the open like any ERC-20, or shield it for confidential transfers. It is the same asset at the same address either way.</p>
     </div>
@@ -218,7 +209,7 @@
 <!-- S09 -->
 <section class="sec" id="faq" data-sep="09|FAQ">
   <div class="body">
-    <h2 class="d-xl w-640" data-lines><span>Questions we</span><span>get asked</span></h2>
+    <h2 class="d-xl w-640 flow" data-lines><span>Questions we</span><span>get asked</span></h2>
     <div class="faq" data-faq>
       <div class="faq-row open"><p class="data-l faq-n">01</p><h3 class="faq-q"><button class="d-m" aria-expanded="true" aria-controls="fa1" id="fq1"><span>What can an observer still see?</span><i class="pm" aria-hidden="true"></i></button></h3><div class="faq-a" id="fa1" role="region" aria-labelledby="fq1"><div><p class="body-l">The sender, the receiver and the time of every confidential transfer. What they cannot see is the amount, or the size of anyone's shielded balance.</p></div></div></div>
       <div class="faq-row"><p class="data-l faq-n">02</p><h3 class="faq-q"><button class="d-m" aria-expanded="false" aria-controls="fa2" id="fq2"><span>Is this a mixer?</span><i class="pm" aria-hidden="true"></i></button></h3><div class="faq-a" id="fa2" role="region" aria-labelledby="fq2"><div><p class="body-l">No. The link between sender and receiver stays public on every transfer. Only amounts are encrypted.</p></div></div></div>
@@ -236,16 +227,16 @@
     <div class="s10-content">
       <h2 class="d-3xl" data-lines><span>Issue a token</span><span>with <em>two modes</em></span></h2>
       <div class="s10-action">
-        <p class="body-l w-528" data-rise>Tell us what you are building and we will walk you through the standard, the contracts and what an integration takes.</p>
+        <p class="body-l w-528 s10-sub" data-rise>Tell us what you are building<span class="d-only"> and we will walk you through the standard, the contracts and what an integration takes</span>.</p>
         <div class="ctas ctas-16" data-rise>
           <a class="btn btn-primary" id="s10-cta" href="#contact"><span>Talk to the team</span><img class="arrow" src="assets/ui/pixel-arrow-primary.svg" width="8" height="12" alt=""></a>
           <a class="btn btn-secondary" href="#model"><span>Read the litepaper</span><img class="arrow" src="assets/ui/pixel-arrow.svg" width="8" height="12" alt=""></a>
         </div>
       </div>
     </div>
-    <figure class="s10-ill" id="s10-fig">
+    <div class="s10-crop"><figure class="s10-ill" id="s10-fig">
       <img class="ill" src="assets/s10/token@2x.png" width="797" height="620" alt="A token drawn as two stacked discs: an engraved public disc above an encrypted ciphertext disc.">
-    </figure>
+    </figure></div>
   </div>
 </section>
 

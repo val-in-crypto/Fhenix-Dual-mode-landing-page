@@ -189,12 +189,10 @@
 
   /* ---------- section separators: index rolls, tick ruler draws left to right ---------- */
   $$('[data-sep]').forEach(sec => {
-    const [n, title] = sec.dataset.sep.split('|');
     const sep = document.createElement('div');
     sep.className = 'sep';
-    if (!title) sep.setAttribute('aria-hidden', 'true');
-    sep.innerHTML = '<i class="rule"></i><b class="reg" style="left:calc(var(--rail) - 3px)"></b><b class="reg" style="right:calc(var(--rail) - 4px)"></b>' +
-      (title ? `<div class="meta"><div class="l"><b><span class="ix">${n}</span>&nbsp;/ 11</b><i>|</i><span data-decrypt>${title}</span></div><p class="r">Fhenix Dual Token Model</p></div>` : '');
+    sep.setAttribute('aria-hidden', 'true');
+    sep.innerHTML = '<i class="rule"></i><b class="reg" style="left:calc(var(--rail) - 3px)"></b><b class="reg" style="right:calc(var(--rail) - 4px)"></b>';
     sec.prepend(sep);
   });
   const layoutTicks = () => {
@@ -244,7 +242,7 @@
   const done = el => { fire(el); io.unobserve(el); pending.delete(el); };
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) done(e.target); }), { rootMargin: '0px 0px -12% 0px', threshold: 0.01 });
   const observe = el => { if (!pending.has(el)) { pending.add(el); io.observe(el); } };
-  $$('.sep, [data-lines], [data-rise], [data-table], [data-options], [data-faq], .caption-row, .hero-caption, .eyebrow').forEach(observe);
+  $$('.sep, [data-lines], [data-rise], [data-table], [data-options], [data-faq]').forEach(observe);
   let sweepT = 0;
   const sweepPast = () => { sweepT = 0; const lim = innerHeight * 0.88; pending.forEach(el => { if (el.getBoundingClientRect().top < lim) done(el); }); };
   addEventListener('scroll', () => { if (!sweepT) sweepT = setTimeout(sweepPast, 120); }, { passive: true });
@@ -260,7 +258,7 @@
     fill.style.transform = `scaleY(${clamp(y / max)})`;
     marks.forEach((m, i) => railBs[i].classList.toggle('on', y + innerHeight * 0.5 >= m.offsetTop));
     nav.classList.toggle('scrolled', y > 8);
-    if (y > 160 && y > lastY + 4) nav.classList.add('hide');
+    if (y > 160 && y > lastY + 4 && !nav.classList.contains('open')) nav.classList.add('hide');
     else if (y < lastY - 4 || y < 160) nav.classList.remove('hide');
     lastY = y;
   };
@@ -269,6 +267,12 @@
   layoutRail(); onScroll();
   new ResizeObserver(() => { layoutRail(); onScroll(); }).observe(document.body);
   requestAnimationFrame(() => root.classList.add('loaded'));
+  // phones: the menu button opens the section links and "Talk to us"
+  const menuBtn = $('.menu-btn');
+  const setMenu = open => { nav.classList.toggle('open', open); menuBtn.setAttribute('aria-expanded', open); menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu'); };
+  menuBtn.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
+  $$('#nav-menu a').forEach(a => a.addEventListener('click', () => setMenu(false)));
+  addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
 
   /* ================= S01 HERO · the token rolls through the portal =================
      The cyan sheet is the portal and stays put. The coin rolls left and right through it:
@@ -467,7 +471,7 @@
          It never slips: the face turns exactly by distance / radius. */
       const ROLL_R = 258;                                      // the face's radius along the ground, in px
       let goal = 0, vel = 0, leg = null, holdUntil = Infinity, side = -1, mode = 'intro';
-      const reach = () => { const r = fig.getBoundingClientRect(), k = st.k || 1; return { l: Math.min(190, r.left / k + 150), r: Math.min(100, (innerWidth - r.right) / k + 96) }; };
+      const reach = () => { const r = fig.getBoundingClientRect(), k = st.k || 1; return { l: clamp(r.left / k + 150, 90, 190), r: clamp((innerWidth - r.right) / k + 96, 70, 100) }; };   // phones bleed the coin past the edge, so keep a minimum roll
       const legTo = (to, now) => { leg = { from: goal, to, t0: now, ms: clamp(Math.abs(to - goal) * 9.5, 900, 3000) }; };
       frames.add(now => {
         if (!seen(heroSec) || document.hidden) { if (leg) leg.t0 += 16; holdUntil += 16; return; }
@@ -539,7 +543,7 @@
       scrub(() => ctx.fillRect(295, 107, 48, 48));
       scrub(() => { ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(176, 40); ctx.lineTo(300, 112); ctx.moveTo(176, 200); ctx.lineTo(300, 152); ctx.stroke(); });
       const g = grid(sh, { ink: isAccent, bg: isConf, region: [TOP] });
-      const st = stage(fig, 1312, 640, { w: 690, x: 0 });
+      const st = stage(fig, 1312, 640);
       const L = { rest: canvas(sh, 'rest'), bot: canvas(sh), mid: canvas(sh), top: canvas(sh) };
       const T = grow(TOP, 1.5), M = grow(MID, 1.5), B = grow(BOT, 1.5);
       drawLayer(L.rest, sh, { minus: [T, M, B] });
@@ -561,11 +565,6 @@
         '<polygon class="pulse" points="400,422 456.12,454.4 456.12,479.6 400,512 343.88,479.6 343.88,454.4"/>';
       over.appendChild(svg);
       const tagEls = TAGS.map(t => { const s = document.createElement('span'); s.className = 'tagx' + (t.slab ? ' on-slab' : '') + (t.x > 700 ? ' side' : ''); s.textContent = t.t; s.style.left = t.x + 'px'; s.style.top = t.y + 'px'; over.appendChild(s); return s; });
-      // phones: the labels that sit right of the stack are listed under it instead, top layer first
-      const legend = document.createElement('ol'); legend.className = 's03-legend label-s';
-      legend.innerHTML = TAGS.filter(t => t.x > 700).map(t => `<li><i></i><span>${t.t}</span></li>`).join('');
-      fig.after(legend);
-      const legEls = $$('span', legend);
       fig.classList.add('ready');
       const zx = zc.getContext('2d');
       const ld = $('.ld', svg), halo = $('.halo', svg), sq = $('.sq', svg), m1 = $('.m1', svg), pulse = $('.pulse', svg);
@@ -599,7 +598,7 @@
         const h = sticky.offsetHeight;
         const stick = Math.max(72, (innerHeight - h) / 2);
         pin.style.setProperty('--stick', stick + 'px');
-        pin.style.height = (h + innerHeight * (st.cropped ? 0.9 : 1.5)) + 'px';   // phones: a shorter scrub
+        pin.style.height = (h + innerHeight * 1.5) + 'px';
         pin._stick = stick;
       };
       layout(); addEventListener('resize', layout); new ResizeObserver(layout).observe(sticky);
@@ -607,7 +606,6 @@
       const finish = () => {
         isDone = true; fig.classList.add('done');
         tagEls.forEach((el, i) => setTimeout(() => { el._dec = false; decrypt(el); }, 200 + i * 60));
-        legend.classList.add('in'); legEls.forEach((el, i) => setTimeout(() => { el._dec = false; decrypt(el); }, 260 + i * 60));
         setTimeout(() => { pulse.classList.remove('go'); void pulse.getBBox(); pulse.classList.add('go'); tagEls[6].classList.remove('flash'); void tagEls[6].offsetWidth; tagEls[6].classList.add('flash'); }, 700);
         t0 = performance.now();
       };
@@ -621,7 +619,7 @@
         L.top.style.transform = `translateY(${((1 - gp) * 244.8).toFixed(2)}px)`;
         L.mid.style.transform = `translateY(${((1 - gp) * 122.4).toFixed(2)}px)`;
         if (gp > 0.985 && !isDone) finish();
-        if (gp < 0.9 && isDone) { isDone = false; fig.classList.remove('done'); legend.classList.remove('in'); }
+        if (gp < 0.9 && isDone) { isDone = false; fig.classList.remove('done'); }
         if (isDone) {
           const th = th0 + (now - t0) / 18000 * Math.PI * 2;
           sqX = C.x + C.rx * Math.cos(th) - 20; sqY = C.y + C.ry * Math.sin(th) - 20;
@@ -844,7 +842,7 @@
       const PK = [152, 487, 822, 1162], HW = 112;
       const g0 = grid(sh, { ink: lightInk, bg: (r, g, b) => r > 240 && g > 240 && b > 240 });
       const YB = (g0.y0 / S) + Math.round((120 - g0.y0 / S) / 10) * 10; // row boundary nearest the field top
-      const st = stage(fig, 1312, 288, { w: 520 });
+      const st = stage(fig, 1312, 288);
       const base = canvas(sh), bx = base.getContext('2d');
       bx.drawImage(sh.c, 0, 0);
       bx.fillStyle = '#fff'; PK.forEach(cx => bx.fillRect((cx - HW) * S, 0, HW * 2 * S, YB * S));
@@ -877,15 +875,6 @@
         const n = Math.round(haze.length * 0.05);
         bx.fillStyle = 'rgba(255,255,255,.62)';
         for (let i = 0; i < n; i++) { const c = haze[(Math.random() * haze.length) | 0]; bx.fillRect(c.x, c.y, c.w, c.h); dim.push(c); }
-      });
-      // phones: the card in view picks its peak; the drawing pans to it
-      let cur = -2;
-      frames.add(() => {
-        if (!st.cropped || !seen(sec)) return;
-        let k = 0; cards.forEach((c, i) => { if (c.getBoundingClientRect().top < innerHeight * 0.62) k = i; });
-        if (k !== cur) { cur = k; hi(k); }
-        const to = clamp(PK[k] - 260, 0, 1312 - 520);
-        if (Math.abs(to - st.cx) > 0.3) { st.cx += (to - st.cx) * 0.09; st.place(); }
       });
       // scroll raises the four peaks, 120 ms apart; pins drop and blink
       const rows = Math.round(YB / 10), blinked = [0, 0, 0, 0];
@@ -920,7 +909,26 @@
       const ZOOM = [473, 488, 174, 175];
       // the coin's own silhouette: redrawn cells never spill past the edge
       const orig = document.createElement('canvas'); orig.width = sh.c.width; orig.height = sh.c.height; orig.getContext('2d').drawImage(sh.c, 0, 0);
-      const g = grid(sh, { ink: isAccent, bg: isConf, box: [DIV, 0, 704 - DIV, 720], skip: [ZOOM, [512, 292, 56, 56]], cw: 5, ch: 8, fs: 8.33 });   // this export sets its cipher on a 5 × 8 grid
+      // phones: the mobile frame hides the 4× zoom, its source square and leader lines — paint them out of the export
+      const phone = matchMedia('(max-width:760px)').matches;
+      const LINES = [[1040, 682, 945, 975], [1124, 682, 1295, 975]];             // sheet px (2×)
+      const inFace = (x, y) => ((x - 704) / 500) ** 2 + ((y - 744) / 286) ** 2 < 1;
+      if (phone) [sh.ctx, orig.getContext('2d')].forEach(x => {               // the export and its silhouette mask both
+        x.save(); x.setTransform(1, 0, 0, 1, 0, 0);
+        const face = new Path2D(); face.ellipse(704, 744, 500, 286, 0, 0, Math.PI * 2);
+        const body = new Path2D(); body.ellipse(704, 744, 500, 286, 0, 0, Math.PI * 2); body.ellipse(704, 843, 500, 286, 0, 0, Math.PI * 2); body.rect(204, 744, 1000, 99);
+        x.clearRect(930, 960, 380, 420);                                          // zoom box and its label
+        x.save(); x.beginPath(); x.rect(930, 960, 380, 420); x.clip(); x.fillStyle = '#001623'; x.fill(body); x.fillStyle = '#003246'; x.fill(face); x.restore();
+        x.save(); x.clip(face); x.strokeStyle = '#003246'; x.lineWidth = 7; x.beginPath(); LINES.forEach(([a, b, c, d]) => { x.moveTo(a, b); x.lineTo(c, d); }); x.stroke();
+        x.fillStyle = '#003246'; x.fillRect(1030, 588, 102, 102); x.restore();   // source square and its marker
+        x.restore();
+      });
+      const g = grid(sh, { ink: isAccent, bg: isConf, box: [DIV, 0, 704 - DIV, 720], skip: phone ? [] : [ZOOM, [512, 292, 56, 56]], cw: 5, ch: 8, fs: 8.33 });   // this export sets its cipher on a 5 × 8 grid
+      if (phone) {                                                                // refill the cells the paint-out left empty
+        const near = (px, py) => LINES.some(([a, b, c, d]) => { const vx = c - a, vy = d - b, t = clamp(((px - a) * vx + (py - b) * vy) / (vx * vx + vy * vy)); return Math.hypot(px - a - vx * t, py - b - vy * t) < 10; });
+        g.cells.forEach(c => { const px = c.x + c.w / 2, py = c.y + c.h / 2; if (!c.lit && inFace(px, py) && ((px > 1026 && px < 1136 && py > 584 && py < 694) || near(px, py))) { c.lit = true; c.fg = 'rgb(8,150,160)'; } });
+        g.lit = g.cells.filter(c => c.lit);
+      }
       const gz = grid(sh, { ink: isAccent, bg: isConf, box: ZOOM, cw: 10, ch: 16, fs: 16.67 });
       const st = stage(fig, 704, 720);
       const pub = canvas(sh), shd = canvas(sh);
@@ -969,7 +977,7 @@
         requestAnimationFrame(f);
       });
       // idle
-      const rows = [...new Set(gz.lit.map(c => c.y))].sort((a, b) => a - b);
+      const rows = [...new Set(gz.lit.map(c => c.y))].sort((a, b) => a - b); if (!rows.length) rows.push(-1);
       let zr = 0, rp = performance.now(), last = 0;
       frames.add(now => {
         if (!seen(sec) || now - last < 33) return; last = now;
@@ -988,6 +996,7 @@
   })();
 
   /* ================= S09 · FAQ accordion: height eases, + turns to −, number decrypts ================= */
+  if (matchMedia('(max-width:760px)').matches) $$('.faq-row.open').forEach(r => { r.classList.remove('open'); $('button', r).setAttribute('aria-expanded', 'false'); });
   $$('.faq-row').forEach(row => {
     const b = $('button', row), n = $('.faq-n', row);
     b.addEventListener('click', () => {
