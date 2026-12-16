@@ -909,26 +909,7 @@
       const ZOOM = [473, 488, 174, 175];
       // the coin's own silhouette: redrawn cells never spill past the edge
       const orig = document.createElement('canvas'); orig.width = sh.c.width; orig.height = sh.c.height; orig.getContext('2d').drawImage(sh.c, 0, 0);
-      // phones: the mobile frame hides the 4× zoom, its source square and leader lines — paint them out of the export
-      const phone = matchMedia('(max-width:760px)').matches;
-      const LINES = [[1040, 682, 945, 975], [1124, 682, 1295, 975]];             // sheet px (2×)
-      const inFace = (x, y) => ((x - 704) / 500) ** 2 + ((y - 744) / 286) ** 2 < 1;
-      if (phone) [sh.ctx, orig.getContext('2d')].forEach(x => {               // the export and its silhouette mask both
-        x.save(); x.setTransform(1, 0, 0, 1, 0, 0);
-        const face = new Path2D(); face.ellipse(704, 744, 500, 286, 0, 0, Math.PI * 2);
-        const body = new Path2D(); body.ellipse(704, 744, 500, 286, 0, 0, Math.PI * 2); body.ellipse(704, 843, 500, 286, 0, 0, Math.PI * 2); body.rect(204, 744, 1000, 99);
-        x.clearRect(930, 960, 380, 420);                                          // zoom box and its label
-        x.save(); x.beginPath(); x.rect(930, 960, 380, 420); x.clip(); x.fillStyle = '#001623'; x.fill(body); x.fillStyle = '#003246'; x.fill(face); x.restore();
-        x.save(); x.clip(face); x.strokeStyle = '#003246'; x.lineWidth = 7; x.beginPath(); LINES.forEach(([a, b, c, d]) => { x.moveTo(a, b); x.lineTo(c, d); }); x.stroke();
-        x.fillStyle = '#003246'; x.fillRect(1030, 588, 102, 102); x.restore();   // source square and its marker
-        x.restore();
-      });
-      const g = grid(sh, { ink: isAccent, bg: isConf, box: [DIV, 0, 704 - DIV, 720], skip: phone ? [] : [ZOOM, [512, 292, 56, 56]], cw: 5, ch: 8, fs: 8.33 });   // this export sets its cipher on a 5 × 8 grid
-      if (phone) {                                                                // refill the cells the paint-out left empty
-        const near = (px, py) => LINES.some(([a, b, c, d]) => { const vx = c - a, vy = d - b, t = clamp(((px - a) * vx + (py - b) * vy) / (vx * vx + vy * vy)); return Math.hypot(px - a - vx * t, py - b - vy * t) < 10; });
-        g.cells.forEach(c => { const px = c.x + c.w / 2, py = c.y + c.h / 2; if (!c.lit && inFace(px, py) && ((px > 1026 && px < 1136 && py > 584 && py < 694) || near(px, py))) { c.lit = true; c.fg = 'rgb(8,150,160)'; } });
-        g.lit = g.cells.filter(c => c.lit);
-      }
+      const g = grid(sh, { ink: isAccent, bg: isConf, box: [DIV, 0, 704 - DIV, 720], skip: [ZOOM, [512, 292, 56, 56]], cw: 5, ch: 8, fs: 8.33 });   // this export sets its cipher on a 5 × 8 grid
       const gz = grid(sh, { ink: isAccent, bg: isConf, box: ZOOM, cw: 10, ch: 16, fs: 16.67 });
       const st = stage(fig, 704, 720);
       const pub = canvas(sh), shd = canvas(sh);
@@ -977,7 +958,7 @@
         requestAnimationFrame(f);
       });
       // idle
-      const rows = [...new Set(gz.lit.map(c => c.y))].sort((a, b) => a - b); if (!rows.length) rows.push(-1);
+      const rows = [...new Set(gz.lit.map(c => c.y))].sort((a, b) => a - b);
       let zr = 0, rp = performance.now(), last = 0;
       frames.add(now => {
         if (!seen(sec) || now - last < 33) return; last = now;

@@ -530,12 +530,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
   .gi:last-child{border-bottom:1px solid var(--line-strong)}
   .gi .h-m{font-size:18px;line-height:24px;letter-spacing:-.09px}
   .gi .body-m{font-size:14px;line-height:20px}
-  /* S08: coin cropped as in the mobile frame (zoom box falls outside) */
-  .s08{flex-direction:column;gap:0;padding:56px 0 0 0}
+  /* S08: the full desktop drawing (coin, 4× zoom, tags), cropped to its content (x 90–660, y 80–700) and fitted edge to edge */
+  .s08{flex-direction:column;gap:0;padding:56px 0 64px 0}
   .s08-copy{padding:0 var(--pad);gap:24px}
   .s08-copy h2{margin-bottom:0}
-  .s08{padding-bottom:64px}
-  .s08-fig{flex:none;width:122.75vw;max-width:none;margin:calc(40px - 14.62vw) 0 -14.51vw -11.28vw;clip-path:inset(11.64% 0 11.56% 0)}
+  .s08-fig{flex:none;width:calc(100vw * 704 / 570);max-width:none;margin:calc(40px - 100vw * 80 / 570) 0 calc(-100vw * 20 / 570) calc(-100vw * 90 / 570)}
+  .s08-fig .tag{font-size:10px;padding:3px 5px}
   /* S09: questions only, numbers hidden */
   .faq-row{grid-template-columns:1fr;gap:8px;padding:24px 0}
   .faq-n{display:none}
