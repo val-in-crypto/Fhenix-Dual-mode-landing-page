@@ -47,8 +47,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 /* ---------- page rules + scroll-progress rail ---------- */
 .rail{position:fixed;left:var(--rail);top:0;bottom:0;width:1px;background:var(--line);z-index:40;pointer-events:none}
 .rail .fill{position:absolute;left:0;top:0;width:1px;height:100%;background:var(--accent);transform:scaleY(0);transform-origin:top}
-.rail b{position:absolute;left:-3px;width:7px;height:7px;margin-top:-3px;border:1px solid var(--ink-muted);background:var(--paper);transition:background-color var(--d-ui),border-color var(--d-ui)}
-.rail b.on{background:var(--accent);border-color:var(--accent)}
+.rail b{position:absolute;left:-3px;width:7px;height:7px;margin-top:-3px;border:1px solid var(--ink-muted);background:#fff;transition:background-color var(--d-ui),border-color var(--d-ui)}
+.rail b.on{background:#fff;border-color:var(--ink)}
 .rail-r{position:absolute;right:var(--rail);top:0;bottom:0;width:1px;background:var(--line);z-index:5;pointer-events:none}
 
 /* ---------- buttons: cyan wipe from the left, pixel arrow shuffles one step ---------- */
@@ -70,9 +70,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .btn:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid var(--accent-ink);outline-offset:3px}
 
 /* ---------- nav: hides on scroll down, returns on scroll up ---------- */
-.nav{position:sticky;top:0;z-index:30;display:flex;align-items:center;height:72px;padding:0 var(--pad);border-bottom:1px solid #c1c7cb;background:color-mix(in srgb,var(--paper) 0%,transparent);transition:transform var(--d-ui) var(--ease-precise),background-color var(--d-ui) var(--ease-precise)}
+.nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;height:72px;padding:0 var(--pad);border-bottom:1px solid #c1c7cb;background:color-mix(in srgb,var(--paper) 0%,transparent);transition:transform var(--d-ui) var(--ease-precise),background-color var(--d-ui) var(--ease-precise)}
 .nav.scrolled{background:color-mix(in srgb,var(--paper) 90%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .nav.hide{transform:translateY(-100%)}
+/* registration square where the header rule meets the page rule: solid white, above both lines */
+.nav::after{content:"";position:absolute;left:calc(var(--rail) - 3px);bottom:-4px;width:7px;height:7px;background:#fff;border:1px solid var(--ink);box-sizing:border-box}
 .logo{flex:0 0 169px;display:flex;align-items:center}
 .logo img{width:130px;height:24px}
 .nav-panel{display:flex;align-items:center;flex:1;min-width:0}
@@ -96,9 +98,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 
 /* ---------- hero ---------- */
 .hero{position:relative;height:720px;padding:129px var(--pad) 0}
-.hero-marks .reg{position:absolute;top:-4px;width:7px;height:7px;background:var(--paper);border:1px solid var(--ink);z-index:6}
-.hero-marks .reg-mid{left:calc(min(624px, 100% - 816px) - 3px)}
-.hero-marks .tick-v{position:absolute;left:calc(min(624px, 100% - 816px));top:-60px;height:24px;width:1px;background:var(--line-strong)}
 .hero-copy{position:relative;z-index:2;display:flex;flex-direction:column;align-items:flex-start;gap:32px;max-width:528px}
 .eyebrow{display:flex;align-items:center;gap:12px;color:var(--ink-muted)}
 .mode-mark{flex:none;width:8px;height:8px;background:var(--accent)}
@@ -125,21 +124,18 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 /* hero intro chrome */
 .js .rail,.js .rail-r{clip-path:inset(0 0 100% 0)}
 .js.loaded .rail,.js.loaded .rail-r{clip-path:inset(0);transition:clip-path var(--d-ill) var(--ease-ink)}
-.js .hero-marks .reg{transform:scale(0)}
-.js.loaded .hero-marks .reg{transform:none;transition:transform var(--d-micro) steps(2) 1s}
-.js.loaded .hero .mode-mark{animation:blink .32s steps(1) 2 .2s}
+.js .js.loaded .js.loaded .hero .mode-mark{animation:blink .32s steps(1) 2 .2s}
 @keyframes blink{50%{opacity:0}}
 
 /* ---------- section separator v4 ---------- */
 .sep{position:relative;height:40px}
 .sep .rule{position:absolute;left:0;right:0;top:0;height:1px;background:var(--line-strong);transform-origin:0 0}
 .sep .tk{position:absolute;top:1px;width:1px;height:8px;background:var(--line-strong)}
-.sep .reg{position:absolute;top:-3px;width:7px;height:7px;background:var(--paper);border:1px solid var(--ink);z-index:6}
+.sep .reg{position:absolute;top:-3px;width:7px;height:7px;background:#fff;border:1px solid var(--ink);z-index:45}
 .sep .meta{position:absolute;left:var(--pad);right:var(--pad);top:24px;display:flex;justify-content:space-between;align-items:center;text-transform:uppercase;white-space:nowrap;overflow:hidden}
 .sep .meta .l{display:flex;gap:12px;font:500 12px/16px var(--mono);letter-spacing:.24px}
 .sep .meta .l b{font-weight:500;color:var(--ink);display:inline-flex} .sep .meta .l i{font-style:normal;color:var(--line-strong)} .sep .meta .l span{color:var(--ink-muted)}
 .sep .meta .r{font:400 11px/16px var(--mono);letter-spacing:.22px;color:var(--ink-muted)}
-.sec-accent.flood .sep .reg{background:var(--accent)}
 .sec-accent .sep .meta .l span,.sec-accent .sep .meta .r{color:var(--ink-2)}
 .js .sep .rule{transform:scaleX(0);transition:transform var(--d-ill) var(--ease-ink)}
 .js .sep .tk{opacity:0;transform:scaleY(0);transform-origin:top;transition:opacity var(--d-micro),transform var(--d-ui) var(--ease-precise)}
@@ -358,8 +354,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
   .js *,.js *::before,.js *::after{transition:none!important;animation:none!important}
   .js [data-lines] > span > span,.js [data-lines] em,.js [data-rise],.js .row > div,.js .index-row > *,.js .faq-row > *,.js .obj,.js .s08-fig .tag,.js .s08-fig > .stage{opacity:1!important;transform:none!important}
   .js .rail,.js .rail-r,.js .s03-ill .rest{clip-path:none!important}
-  .js .sep .rule,.js .sep .tk,.js .callout,.js .row::after,.js .index-row::before,.js .faq-row::before,.js .rule-end,.js .hero-marks .reg,.js .br{transform:none!important;opacity:1!important}
-  .js .sec-accent::before{transform:none!important}
+  .js .sep .rule,.js .sep .tk,.js .callout,.js .row::after,.js .index-row::before,.js .faq-row::before,.js .rule-end,.js   .js .sec-accent::before{transform:none!important}
   .js .s03-ill .over,.js .dots i{opacity:1!important}
   .js .coin{-webkit-mask-image:none!important;mask-image:none!important;opacity:1!important}
 }
@@ -375,8 +370,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
   .hero{height:auto;padding-bottom:40px}
   .hero-ill{position:relative;width:100%;max-width:640px;margin:40px 0 0 auto}
   .hero-caption{position:static;margin-top:24px}
-  .hero-marks .reg-mid,.hero-marks .tick-v{display:none}
-  .split,.head-row{flex-direction:column;align-items:flex-start;gap:32px}
+    .split,.head-row{flex-direction:column;align-items:flex-start;gap:32px}
   .split > .body-l,.head-row > .body-l{flex-basis:auto}
   .options{max-width:none;width:100%}
   .sub-offset,.holder-note{margin-left:0}
@@ -551,10 +545,11 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
   /* S10: headline, short line beside the token, full-width buttons */
   .s10{min-height:0;padding:0 var(--pad) 64px;display:grid;grid-template-columns:minmax(0,1fr) 160px;column-gap:16px}
   .s10-content,.s10-action{display:contents}
-  .s10-content h2{grid-column:1/-1;padding-top:56px;margin-bottom:24px;white-space:normal;font-size:40px;line-height:48px;letter-spacing:-2px}
+  .s10-content h2{position:relative;z-index:3;grid-column:1/-1;padding-top:56px;margin-bottom:24px;white-space:normal;font-size:40px;line-height:48px;letter-spacing:-2px}
   .s10-sub{grid-column:1;align-self:start}
-  .s10-crop{display:block;grid-column:2;grid-row:2;width:160px;height:200px;position:relative;clip-path:inset(-48px 0 0 0)}
-  .s10-ill{position:absolute;left:-69px;top:-31px;width:261px;margin:0;right:auto}
+  .s10-crop{display:block;grid-column:2;grid-row:2;width:160px;height:200px;position:relative;clip-path:inset(-24px 0 0 0)}
+  .s10-ill{position:absolute;left:-69px;top:-31px;width:314px;margin:0;right:auto}   /* the mobile frame shows the token at 39% (261 px for its 663 px instance) */
+  .s10-shadow{display:none}
   .s10 .ctas{grid-column:1/-1;flex-direction:column;align-items:stretch;gap:8px;padding-top:24px}
   .s10 .ctas .btn{width:100%;height:48px}
   .d-only{display:none}

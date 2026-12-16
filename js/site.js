@@ -1022,9 +1022,13 @@
       const TOPC = [[0, 0], [797, 0], [797, 196], ...curve, [0, 196]];
       const SHADOW = [[577, 196], [797, 196], [797, 620], [577, 620]];
       const st = stage(fig, 797, 620);
-      const shadow = canvas(sh), bottom = canvas(sh), fx = canvas(sh), top = canvas(sh);
+      const shadow = canvas(sh, 's10-shadow'), bottom = canvas(sh), fx = canvas(sh), top = canvas(sh);
       drawLayer(shadow, sh, { clip: [SHADOW], minus: [TOPC] });
-      const drawBottom = () => drawLayer(bottom, sh, { minus: [TOPC, SHADOW] });
+      // phones: the mobile frame has no ground shadow, so the lower coin is cut to its own outline
+      const phone = matchMedia('(max-width:760px)').matches;
+      const ell = (cx, cy, rx, ry) => Array.from({ length: 72 }, (_, i) => [cx + rx * Math.cos(i / 72 * Math.PI * 2), cy + ry * Math.sin(i / 72 * Math.PI * 2)]);
+      const COIN = [ell(383, 404, 199, 105), ell(383, 452, 199, 105), [[184, 404], [582, 404], [582, 452], [184, 452]]];
+      const drawBottom = () => drawLayer(bottom, sh, phone ? { clip: COIN, minus: [TOPC] } : { minus: [TOPC, SHADOW] });
       drawLayer(top, sh, { clip: [TOPC] });
       shadow.style.transformOrigin = '577px 420px';
       st.append(shadow, bottom, fx, top);
@@ -1075,7 +1079,7 @@
         const r = sec.getBoundingClientRect();
         if (!started && r.top < innerHeight * 0.55) run();
         // scroll adds a little more air as the section moves up
-        const sp = clamp((innerHeight * 0.2 - r.top) / innerHeight) * 22;
+        const sp = phone ? 0 : clamp((innerHeight * 0.2 - r.top) / innerHeight) * 22;   // phones: the box is small, no extra scroll lift
         extra += (extraT - extra) * 0.08;
         const fl = booted ? Math.sin(now / 4000 * Math.PI * 2) * 3 : 0;   // idle: 3 px on a 4 s sine
         const goal = target - (booted || target === 0 ? sp + extra + fl : 0);
