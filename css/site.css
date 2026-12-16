@@ -290,6 +290,14 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .s08-fig .tag{position:absolute;z-index:3;left:calc(var(--x) / 704 * 100%);top:calc(var(--y) / 720 * 100%);padding:4px 6px;white-space:nowrap}
 .s08-fig .tag-pub{left:auto;right:calc(100% - var(--r) / 704 * 100%);background:var(--surface);color:var(--ink)}
 .tag-sh{background:var(--conf);color:var(--on-conf)}
+/* S08 · the product name is encrypted: churning hex under drifting blur squares */
+.enc{position:relative;display:inline-block;font-family:var(--mono);font-weight:500;font-size:.92em;letter-spacing:0;white-space:nowrap;--enc-tint:rgba(10,217,220,.6)}
+.enc-t{display:inline-block;min-width:4ch}
+.enc i{position:absolute;left:0;top:calc(50% - .4em);width:.8em;height:.8em;background:var(--enc-tint);-webkit-backdrop-filter:blur(3.5px);backdrop-filter:blur(3.5px);transition:transform 320ms cubic-bezier(.2,0,0,1);pointer-events:none}
+.enc i:nth-of-type(3){width:.56em;height:.56em;top:calc(50% - .28em)}
+.tag .enc{font-size:1em;font-weight:inherit}
+.tag-pub .enc{--enc-tint:rgba(255,255,255,.6)}
+.tag-sh .enc{--enc-tint:rgba(0,40,52,.55)}
 
 /* ---------- S09 accordion ---------- */
 .faq{width:100%;display:flex;flex-direction:column}

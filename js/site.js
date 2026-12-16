@@ -1115,4 +1115,32 @@
       if (p) { const R = 70 * devicePixelRatio, gr = cx.createRadialGradient(p[0], p[1], 0, p[0], p[1], R); gr.addColorStop(0, 'rgba(10,217,220,.9)'); gr.addColorStop(1, 'rgba(10,217,220,0)'); cx.fillStyle = gr; cx.fillRect(p[0] - R, p[1] - R, R * 2, R * 2); }
     });
   })();
+
+  /* ================= S08 · encrypted product name =================
+     Each .enc word churns on the 10 fps cipher tick (1–2 glyphs a tick) while three blur squares
+     hop between glyph cells every ~600 ms. Reduced motion: one still frame. */
+  (() => {
+    const G = '0123456789abcdef.', N = 4;
+    const rnd = () => G[Math.random() * G.length | 0];
+    $$('.enc').forEach(el => {
+      const t = el.querySelector('.enc-t');
+      const ch = Array.from({ length: N }, rnd); t.textContent = ch.join('');
+      const sq = [0, 1, 2].map(() => { const i = document.createElement('i'); el.appendChild(i); return i; });
+      const hop = () => {
+        const w = t.offsetWidth / N;                                   // one glyph cell, px
+        const cells = [0, 1, 2, 3].sort(() => Math.random() - .5);     // no two squares on one cell
+        sq.forEach((i, j) => i.style.transform = `translate(${(cells[j] * w + Math.random() * w * .35).toFixed(1)}px,${((Math.random() - .5) * w * .5).toFixed(1)}px)`);
+      };
+      fontsReady.then(hop);
+      if (reduce) return;
+      watch(el); let k = 0;
+      ticks.add(() => {
+        if (!seen(el)) return;
+        const m = Math.random() < .4 ? 2 : 1;
+        for (let j = 0; j < m; j++) ch[Math.random() * N | 0] = rnd();
+        t.textContent = ch.join('');
+        if (++k % 6 === 0) hop();
+      });
+    });
+  })();
 })();
