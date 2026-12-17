@@ -893,7 +893,7 @@
     } catch (e) { }
   })();
 
-  /* ================= S08 · fUSD: the page floods cyan; guilloché ripples; cipher churns =================
+  /* ================= S08 · new product: the page floods cyan; guilloché ripples; cipher churns =================
      Flood top-down (800 ms) → the shielded half decrypts in from the divider → idle: a ripple runs out
      through the guilloché rings every 4 s, ciphertext churns at 4 %, and the 4× zoom reads row by row. */
   (async () => {

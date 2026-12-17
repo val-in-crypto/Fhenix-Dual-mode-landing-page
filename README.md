@@ -16,7 +16,7 @@ Then visit http://localhost:8766.
 
 - `index.html` — page markup
 - `css/site.css` — layout, type and motion tokens
-- `js/site.js` — motion layer: the rolling hero coin, the exploded token stack, the shield/transfer/unshield loop, the ASCII landscape, the fUSD coin, the separating coins and the banner
+- `js/site.js` — motion layer: the rolling hero coin, the exploded token stack, the shield/transfer/unshield loop, the ASCII landscape, the new-product coin, the separating coins and the banner
 - `assets/` — illustrations exported from Figma
 
 Animations pause off screen, cipher redraws are capped at 10 fps, and `prefers-reduced-motion` shows still frames.
