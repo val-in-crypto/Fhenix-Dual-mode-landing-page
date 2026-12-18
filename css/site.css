@@ -253,10 +253,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .obj .tag{position:absolute;top:8px;left:0;padding:4px 6px;z-index:2}
 .obj .ill{width:100%}
 .obj > .stagefig{width:100%}
+.s05 .obj.stagefig{box-sizing:content-box}
+.s05 .obj.stagefig > .stage{top:40px}
 .obj .ly{position:absolute;display:block;max-width:none}
 .obj .hex{font:500 6px/8px var(--mono);letter-spacing:.4px;color:#0ad9dc85;text-align:center;white-space:nowrap;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
 .obj .hex p{margin:0}
-.obj .s05-lab{top:238px;margin:0;text-align:center;font:500 10px/13px var(--mono);letter-spacing:1.4px;color:#001623d9;transition:color .32s var(--ease-precise),background .32s var(--ease-precise)}
+.obj .s05-lab{top:238px;margin:0;text-align:center;text-indent:1.4px;font:500 10px/13px var(--mono);letter-spacing:1.4px;color:#001623d9;transition:color .32s var(--ease-precise),background .32s var(--ease-precise)}
 .obj .s05-lab.hot{color:var(--on-accent);background:var(--accent)}
 .s05 .step .num-display{display:none}
 .steps{margin-top:16px}
@@ -537,6 +539,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
   .s05 .obj:nth-child(2){order:3}.s05 .step:nth-child(2){order:4}
   .s05 .obj:nth-child(3){order:5}.s05 .step:nth-child(3){order:6}
   .s05 .obj{position:relative;width:160px;padding-top:16px;margin-top:0}
+  .s05 .obj.stagefig > .stage{top:16px}
   .s05 .obj::before{content:"";position:absolute;z-index:3;left:0;top:0;width:calc(100vw - 2 * var(--pad));height:1px;background:var(--line-strong)}
   .s05 .obj > *{width:160px}
   .s05 .step{border-top:0;margin-top:16px;padding:0 0 24px;gap:8px}

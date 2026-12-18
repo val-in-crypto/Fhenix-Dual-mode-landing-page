@@ -786,12 +786,18 @@
     const plays = [() => {}, () => {}, () => {}], rests = [() => {}, () => {}, () => {}];
     const NS = 'http://www.w3.org/2000/svg';
 
-    // v3 tokens: each scene is rebuilt from its Figma layers so the coins, plane and ciphertext can move
+    // v3 tokens, rebuilt from their Figma layers. Every scene's rest frame is the Figma frame; motion moves the
+    // tokens themselves, and a token changes state exactly where it crosses a plane (it is split along the
+    // plane's line of intersection, so half a coin can be public and half encrypted mid-crossing).
     const V = 'assets/s05/v3/';
     const HEXL = ['b0fa74b66a217d34512dfc28bc3e', '637881b9f5b70a07b4a87fbe51e6', '7f8d2bc042cb8f3c2aa29c0e1a7b', '694ae717ce390f9f41b9a8c8cc56', '1b99601569503fe0c9c084bdb472',
       '000f39e1a4b7c2d0f6a380e7f4a9', 'c2eb0fa74b66a512dfc28bc3e637', '881b9f5b70a07b4a87fbe51e67f8', 'd2bc042cb8f3c2aa29c0e1a7b694', 'ae717ce390f9f41b9a8c8cc561b9'];
-    const L = (st, src, x, y, w, h, cls) => { const i = document.createElement('img'); i.src = src; i.alt = ''; i.className = 'ly' + (cls ? ' ' + cls : ''); i.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; st.appendChild(i); return i; };
-    // a confidential token: rim, face, masked hex (live text) and accent outline, inside a box at (x, y)
+    const L = (st, src, x, y, w, h, cls) => { const i = document.createElement('img'); i.src = src; i.alt = ''; i.decoding = 'async'; i.className = 'ly' + (cls ? ' ' + cls : ''); i.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; st.appendChild(i); return i; };
+    const box416 = (parent, cls) => { const d = div('ly' + (cls ? ' ' + cls : ''), parent); d.style.cssText = 'left:0;top:0;width:416px;height:296px'; return d; };
+    // a clipped carrier: the outer box holds a fixed clip (one side of a plane), the inner box moves
+    const carrier = (parent, clip) => { const w = box416(parent); if (clip) w.style.clipPath = clip; w.m = box416(w); return w; };
+    const P = a => 'polygon(' + a.map(([x, y]) => `${x.toFixed(2)}px ${y.toFixed(2)}px`).join(',') + ')';
+    // a confidential token: rim, face, masked hex (live text) and accent outline, in a box at (x, y)
     const conf = (st, n, o) => {
       const g = div('ly tok', st); g.style.cssText = `left:${o.x}px;top:${o.y}px;width:${o.w}px;height:${o.h}px`;
       L(g, V + n + '-rim.svg', o.rim[0], o.rim[1], o.rim[2], o.rim[3]);
@@ -803,95 +809,192 @@
       const rows = HEXL.slice(0, o.rows).map(s => { const p = document.createElement('p'); p.textContent = s.slice(0, o.cols); t.appendChild(p); return p; });
       L(g, V + n + '-outline.svg', 0, 0, o.out[0], o.out[1], 'outl');
       g.churn = k => rows.forEach(p => { const a = [...p.textContent]; a.forEach((c, i) => { if (Math.random() < k) a[i] = rnd(HEX); }); p.textContent = a.join(''); });
-      g.hex = t;
+      g.burst = 0;
       return g;
     };
-    const svgOver = st => { const s = document.createElementNS(NS, 'svg'); s.setAttribute('width', 416); s.setAttribute('height', 296); s.setAttribute('viewBox', '0 0 416 296'); s.classList.add('ly'); s.style.cssText = 'left:0;top:0;overflow:visible'; st.appendChild(s); return s; };
+    const C1 = { w: 164, h: 104, rim: [0.34, 48.96, 163.19, 55.09], face: [0.34, -0.66, 163.19, 94.3], tx: 81.5, ty: 2, fs: 6.2, lh: 7.75, mp: [6.867, 2.955], ms: [150.135, 83.07], rows: 10, cols: 28, out: [163.54, 104.21] };
+    const C2 = { w: 168, h: 107, rim: [0.35, 50.4, 167.996, 56.71], face: [0.35, -0.65, 167.989, 97.015], tx: 84, ty: 2, fs: 6.4, lh: 8, mp: [7.07, 3.101], ms: [154.551, 85.513], rows: 10, cols: 28, out: [168.35, 107.275] };
+    const C3 = { w: 113, h: 72, rim: [0.24, 33.84, 112.798, 38.077], face: [0.23, 0, 112.8, 64.155], tx: 56.5, ty: 1, fs: 5.2, lh: 6.5, mp: [5.875, 2.821], ms: [101.52, 56.043], rows: 8, cols: 26, out: [113.035, 72.0275] };
+    const svgEl = (parent, w = 416, h = 296, vb = `0 0 ${w} ${h}`) => { const s = document.createElementNS(NS, 'svg'); s.setAttribute('width', w); s.setAttribute('height', h); s.setAttribute('viewBox', vb); s.classList.add('ly'); s.style.cssText = `left:0;top:0;width:${w}px;height:${h}px;overflow:visible`; parent.appendChild(s); return s; };
     const set = (el, css) => Object.assign(el.style, css);
     const T = [];
     const later = (f, ms) => T.push(setTimeout(f, ms));
+    const seg = (t, a, b) => clamp((t - a) / (b - a));                 // 0..1 progress of t through [a, b]
+    const settle = u => Math.sin(Math.PI * u) * (1 - u);               // a small landing bounce, 0 at both ends
+    const runner = () => { let id = 0; const r = { stop: () => { cancelAnimationFrame(id); id = 0; }, go: f => { r.stop(); const t0 = performance.now(); const k = now => { if (f((now - t0) / 1000) !== false) id = requestAnimationFrame(k); else id = 0; }; id = requestAnimationFrame(k); } }; return r; };
 
-    // 01 · shield: the public token sinks through the cyan plane; the encrypted token below lights up and its hex churns in
+    // 01 · shield. The bottom slot clears, then the public token sinks through the cyan plane: everything below the
+    // plane's line of intersection is drawn as the encrypted token, so the rim turns to ciphertext first and the
+    // face flips at the moment it passes the plane (the plane flashes). It lands with a little weight; a fresh
+    // public token drops in on top.
     {
       const fig = $('#s05-1'), st = stage(fig, 416, 296);
+      const CX = 208.3, PY = 148, RX = 81.6, RY = 47.15, FC0 = 70.6, DROP = 140;
+      const arc = (rev) => { const a = []; for (let i = 0; i <= 32; i++) { const x = CX - RX + 2 * RX * i / 32; a.push([x, PY + RY * Math.sqrt(Math.max(0, 1 - ((x - CX) / RX) ** 2))]); } return rev ? a.reverse() : a; };
+      const ABOVE = P([[-20, -20], [436, -20], [436, PY], ...arc(true), [-20, PY]]);
+      const BELOW = P([[-20, PY], ...arc(false), [436, PY], [436, 316], [-20, 316]]);
       L(st, V + '1-shadow.svg', 0, 0, 416, 296);
-      const c = conf(st, 1, { x: 126, y: 164, w: 164, h: 104, rim: [0.34, 48.96, 163.19, 55.09], face: [0.34, -0.66, 163.19, 94.3], tx: 81.5, ty: 2, fs: 6.2, lh: 7.75, mp: [6.867, 2.955], ms: [150.135, 83.07], rows: 10, cols: 28, out: [163.54, 104.21] });
+      const encW = carrier(st);
+      const c = conf(encW.m, 1, Object.assign({ x: 126, y: 164 }, C1));
       const plane = L(st, V + '1-plane.svg', 0, 0, 416, 296);
-      const pub = L(st, V + '1-public.svg', 126, 24, 164, 106);
+      const pubW = carrier(st);
+      const mov = L(pubW.m, V + '1-public.svg', 126, 24, 164, 106);
+      const top = L(st, V + '1-public.svg', 126, 24, 164, 106);
       fig.classList.add('ready');
-      rests[0] = () => { [pub, plane, c.hex].forEach(e => set(e, { transition: 'none', transform: '', opacity: '', filter: '' })); };
+      // the drop, as a cubic Hermite through (u, d, slope) knots: it eases off the top, slows right down while it
+      // passes the plane (rim first, then the face flips), then falls into the slot and stops
+      const KN = [[0, 0, 0], [0.36, 56, 70], [0.66, 82, 70], [1, DROP, 0]];
+      const sink = u => { let i = 0; while (i < KN.length - 2 && u > KN[i + 1][0]) i++; const [u0, d0, m0] = KN[i], [u1, d1, m1] = KN[i + 1], h = u1 - u0, s = (u - u0) / h, s2 = s * s, s3 = s2 * s;
+        return (2 * s3 - 3 * s2 + 1) * d0 + (s3 - 2 * s2 + s) * h * m0 + (-2 * s3 + 3 * s2) * d1 + (s3 - s2) * h * m1; };
+      const place = d => {
+        mov.style.transform = `translateY(${d.toFixed(2)}px)`;
+        encW.m.style.transform = `translateY(${(d - DROP).toFixed(2)}px)`;
+        const fc = FC0 + d;
+        if (fc + 12 < PY) { pubW.style.visibility = ''; pubW.style.clipPath = ''; encW.style.visibility = 'hidden'; }
+        else if (fc < PY) { pubW.style.visibility = encW.style.visibility = ''; pubW.style.clipPath = ABOVE; encW.style.clipPath = BELOW; }
+        else { pubW.style.visibility = 'hidden'; encW.style.visibility = ''; encW.style.clipPath = ''; }
+      };
+      const R = runner();
+      const restF = () => { R.stop(); place(DROP); set(encW, { opacity: '', transform: '' }); set(top, { opacity: '', transform: '' }); set(plane, { filter: '' }); };
+      restF();
+      rests[0] = restF;
       plays[0] = () => {
-        set(c.hex, { transition: 'none', opacity: '0' });
-        set(pub, { transition: 'none', transform: 'none', opacity: '1' });
-        void pub.offsetWidth;
-        set(pub, { transition: 'transform 1.2s cubic-bezier(.45,0,.2,1), opacity .5s linear .7s', transform: 'translateY(140px)', opacity: '0' });
-        later(() => set(plane, { transition: 'filter .16s', filter: 'brightness(1.08) saturate(1.6)' }), 700);
-        later(() => set(plane, { transition: 'filter .64s', filter: '' }), 900);
-        later(() => { set(c.hex, { transition: 'opacity .64s cubic-bezier(.2,0,0,1)', opacity: '1' }); c.burst = 6; }, 1000);
-        later(() => { set(pub, { transition: 'none', transform: 'translateY(-10px)', opacity: '0' }); void pub.offsetWidth; set(pub, { transition: 'transform .64s cubic-bezier(.2,0,0,1), opacity .64s', transform: 'none', opacity: '1' }); }, 3000);
+        let flashed = false;
+        R.go(t => {
+          if (t < 0.32) { const u = EP(seg(t, 0, 0.32)); set(encW, { opacity: (1 - u).toFixed(3), transform: `translateY(${(4 * u).toFixed(2)}px)` }); return; }
+          if (encW.style.opacity !== '1') { set(encW, { opacity: '1', transform: '' }); place(0); set(top, { opacity: '0' }); }
+          if (t < 2.3) {
+            const d = sink(seg(t, 0.32, 2.3)); place(d);
+            if (!flashed && FC0 + d >= PY) { flashed = true; c.burst = 8; set(plane, { filter: 'brightness(1.06) saturate(1.8)' }); later(() => set(plane, { filter: '' }), 180); }
+            return;
+          }
+          if (t < 2.62) { place(DROP + 3 * settle(seg(t, 2.3, 2.62))); return; }
+          place(DROP);
+          if (t < 3.3) return;
+          if (t < 3.94) { const u = EP(seg(t, 3.3, 3.94)); set(top, { opacity: u.toFixed(3), transform: `translateY(${(-12 * (1 - u)).toFixed(2)}px)` }); return; }
+          set(top, { opacity: '', transform: '' });
+          return false;
+        });
       };
       ticks.add(() => { if (!seen(box)) return; c.churn(c.burst ? 0.3 : 0.04); if (c.burst) c.burst--; });
     }
 
-    // 02 · transfer: an encrypted packet leaves the sender, passes through the token (the hex churns hard), and lands with the receiver
+    // 02 · transfer. The amount itself travels: a small encrypted token lifts off the sender, runs the dashed route
+    // (a cyan trace draws behind it), sinks into the contract (ring + hard churn while it computes), then a token
+    // surfaces on the far side and settles into the receiver.
     {
       const fig = $('#s05-2'), st = stage(fig, 416, 296);
       L(st, V + '2-path.svg', 0, 0, 416, 296);
-      const c = conf(st, 2, { x: 124, y: 80, w: 168, h: 107, rim: [0.35, 50.4, 167.996, 56.71], face: [0.35, -0.65, 167.989, 97.015], tx: 84, ty: 2, fs: 6.4, lh: 8, mp: [7.07, 3.101], ms: [154.551, 85.513], rows: 10, cols: 28, out: [168.35, 107.275] });
-      const s = svgOver(st);
-      s.innerHTML = '<path class="trk" d="M56 196V133H124M292 133H360V191" fill="none" stroke="none"/><rect class="pk" x="-3.5" y="-3.5" width="7" height="7" fill="#0AD9DC" stroke="#001623" stroke-width=".75" opacity="0"/>';
-      const pk = $('.pk', s);
-      const A = [[56, 196], [56, 133], [124, 133]], B = [[292, 133], [360, 133], [360, 191]];
-      const along = (P, u) => { const segs = P.slice(1).map((p, i) => Math.hypot(p[0] - P[i][0], p[1] - P[i][1])); let d = u * segs.reduce((a, b) => a + b, 0); for (let i = 0; i < segs.length; i++) { if (d <= segs[i]) { const k = d / segs[i]; return [lerp(P[i][0], P[i + 1][0], k), lerp(P[i][1], P[i + 1][1], k)]; } d -= segs[i]; } return P[P.length - 1]; };
+      const s = svgEl(st);
+      s.innerHTML =
+        '<path class="trace" d="M56 194V134H118" pathLength="1" stroke="#0AD9DC" stroke-width="1.4" fill="none" stroke-dasharray="1" stroke-dashoffset="1"/>' +
+        '<path class="trace" d="M298 134H360V194" pathLength="1" stroke="#0AD9DC" stroke-width="1.4" fill="none" stroke-dasharray="1" stroke-dashoffset="1"/>' +
+        '<ellipse class="rip" cx="56" cy="198" rx="32" ry="18" fill="none" stroke="#0AD9DC" stroke-width="1.2" opacity="0"/>' +
+        '<ellipse class="rip" cx="360" cy="198" rx="32" ry="18" fill="none" stroke="#0AD9DC" stroke-width="1.2" opacity="0"/>';
+      const big = conf(st, 2, Object.assign({ x: 124, y: 80 }, C2));
+      const s2 = svgEl(st);
+      s2.innerHTML = '<ellipse class="ring" cx="208.34" cy="127.86" rx="84" ry="48.5" fill="none" stroke="#0AD9DC" stroke-width="1.2" opacity="0"/>';
+      const mini = box416(st, 'mini'); mini.style.width = '113px'; mini.style.height = '72px'; mini.style.transformOrigin = '0 0'; mini.style.opacity = '0';
+      const m = conf(mini, 3, Object.assign({ x: 0, y: 0 }, C3));
+      const [trA, trB] = $$('.trace', s), [ripA, ripB] = $$('.rip', s), ring = $('.ring', s2);
       fig.classList.add('ready');
-      let anim = 0;
-      rests[1] = () => { cancelAnimationFrame(anim); anim = 0; pk.setAttribute('opacity', 0); set(c, { filter: '' }); };
+      const FX = 56.63, FY = 32.08;                                     // face centre inside the mini token's box
+      const put = (x, y, k, o) => { mini.style.transform = `translate(${(x - FX * k).toFixed(2)}px,${(y - FY * k).toFixed(2)}px) scale(${k.toFixed(4)})`; mini.style.opacity = o.toFixed(3); };
+      const route = (pts, u) => { const L2 = pts.slice(1).map((p, i) => Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1])); let d = u * L2.reduce((a, b) => a + b, 0); for (let i = 0; i < L2.length; i++) { if (d <= L2[i]) { const k = d / L2[i]; return [lerp(pts[i][0], pts[i + 1][0], k), lerp(pts[i][1], pts[i + 1][1], k)]; } d -= L2[i]; } return pts[pts.length - 1]; };
+      const ripple = (el, u, grow) => { el.setAttribute('opacity', (u > 0 && u < 1 ? 1 - u : 0).toFixed(3)); el.setAttribute('transform', `translate(${el.getAttribute('cx')} ${el.getAttribute('cy')}) scale(${(1 + grow * u).toFixed(3)}) translate(${-el.getAttribute('cx')} ${-el.getAttribute('cy')})`); };
+      const K = 0.36, A = [[56, 190], [56, 134], [116, 134]], B = [[300, 134], [360, 134], [360, 190]];
+      const R = runner();
+      const restF = () => { R.stop(); mini.style.opacity = '0'; [trA, trB].forEach(p => { p.setAttribute('stroke-dashoffset', 1); p.style.opacity = ''; }); [ripA, ripB, ring].forEach(e => e.setAttribute('opacity', 0)); };
+      restF();
+      rests[1] = restF;
       plays[1] = () => {
-        const t0 = performance.now();
-        const f = now => {
-          const t = (now - t0) / 1000;
-          let p = null, o = 1;
-          if (t < 1.1) { p = along(A, EI(t / 1.1)); o = Math.min(1, t / 0.15); }
-          else if (t < 2.2) { o = 0; c.burst = 2; set(c, { filter: `drop-shadow(0 0 ${(6 * Math.sin(Math.PI * (t - 1.1) / 1.1)).toFixed(1)}px rgba(10,217,220,.8))` }); }
-          else if (t < 3.3) { set(c, { filter: '' }); p = along(B, EI((t - 2.2) / 1.1)); o = t > 3.15 ? (3.3 - t) / 0.15 : 1; }
-          else { pk.setAttribute('opacity', 0); return; }
-          if (p) pk.setAttribute('transform', `translate(${p[0].toFixed(2)} ${p[1].toFixed(2)})`);
-          pk.setAttribute('opacity', p ? o.toFixed(3) : 0);
-          anim = requestAnimationFrame(f);
-        };
-        anim = requestAnimationFrame(f);
+        let hit = false;
+        R.go(t => {
+          // lift off the sender
+          if (t < 0.36) { const u = EP(seg(t, 0, 0.36)); put(56, lerp(198, 190, u), lerp(0.2, K, u), u); ripple(ripA, seg(t, 0, 0.6), 0.35); }
+          // run the route; the trace draws behind
+          else if (t < 1.3) { const u = EI(seg(t, 0.36, 1.3)), [x, y] = route(A, u); put(x, y, K, 1); trA.setAttribute('stroke-dashoffset', (1 - u).toFixed(4)); ripple(ripA, seg(t, 0, 0.6), 0.35); }
+          // sink into the contract
+          else if (t < 1.56) { const u = EP(seg(t, 1.3, 1.56)); put(lerp(116, 150, u), 134, lerp(K, 0.16, u), 1 - u); if (!hit) { hit = true; big.burst = 7; } ripple(ring, seg(t, 1.36, 2.1), 0.18); }
+          // computing on the ciphertext
+          else if (t < 2.05) { mini.style.opacity = '0'; ripple(ring, seg(t, 1.36, 2.1), 0.18); }
+          // surface on the far side and run to the receiver
+          else if (t < 2.3) { const u = EP(seg(t, 2.05, 2.3)); put(lerp(266, 300, u), 134, lerp(0.16, K, u), u); ring.setAttribute('opacity', 0); }
+          else if (t < 3.24) { const u = EI(seg(t, 2.3, 3.24)), [x, y] = route(B, u); put(x, y, K, 1); trB.setAttribute('stroke-dashoffset', (1 - u).toFixed(4)); }
+          // settle into the receiver
+          else if (t < 3.6) { const u = EP(seg(t, 3.24, 3.6)); put(360, lerp(190, 198, u), lerp(K, 0.2, u), 1 - u); ripple(ripB, seg(t, 3.3, 3.95), 0.35); }
+          else if (t < 4.4) { mini.style.opacity = '0'; ripple(ripB, seg(t, 3.3, 3.95), 0.35); const u = seg(t, 3.8, 4.4); [trA, trB].forEach(p => p.style.opacity = (1 - u).toFixed(3)); }
+          else { restF(); return false; }
+        });
       };
-      ticks.add(() => { if (!seen(box)) return; c.churn(c.burst ? 0.35 : 0.04); if (c.burst) c.burst--; });
+      ticks.add(() => { if (!seen(box)) return; big.churn(big.burst ? 0.35 : 0.04); if (big.burst) big.burst--; m.churn(0.12); });
     }
 
-    // 03 · unshield, then claim: the encrypted token crosses into the verification plane (request, held while pending),
-    // then the public token is claimed on the far side
+    // 03 · unshield, then claim. The far slot clears; the encrypted token slides into the verification plane and is
+    // split by it (the part through the plane is already public, tinted where the plane lies over it). It holds there
+    // while the plane pulses (pending proof), then slides on and is claimed as a public token. A fresh encrypted
+    // token fades in at the start.
     {
       const fig = $('#s05-3'), st = stage(fig, 416, 296);
-      const plane = L(st, V + '3-plane.svg', 0, 0, 416, 296);
-      const c = conf(st, 3, { x: 10, y: 108, w: 113, h: 72, rim: [0.24, 33.84, 112.798, 38.077], face: [0.23, 0, 112.8, 64.155], tx: 56.5, ty: 1, fs: 5.2, lh: 6.5, mp: [5.875, 2.821], ms: [101.52, 56.043], rows: 8, cols: 26, out: [113.035, 72.0275] });
-      const pub = L(st, V + '1-public.svg', 294, 108, 113, 73);
+      const holder = box416(st);
+      const plateImg = L(holder, V + '3-plane.svg', 0, 0, 416, 296);
+      const pulse = svgEl(st);
+      pulse.innerHTML = '<path d="M192 35L224 53V233L192 215V35Z" fill="#0AD9DC" opacity="0"/>';
+      const pulseP = $('path', pulse);
+      const CY = 140.1, xAt = y => 208 + (y - CY) * 32 / 18;
+      const LEFT = P([[-20, -20], [xAt(-20), -20], [xAt(316), 316], [-20, 316]]);
+      const RIGHT = P([[xAt(-20), -20], [436, -20], [436, 316], [xAt(316), 316]]);
+      // shadows travel with the tokens: lift them out of the plane drawing once it is inline
+      let shL = null, shR = null;
+      const encW = carrier(st, LEFT), pubW = carrier(st, RIGHT);
+      const c = conf(encW.m, 3, Object.assign({ x: 10, y: 108 }, C3));
+      const mv = L(pubW.m, V + '1-public.svg', 10, 108, 113, 73);
+      // the plane lies over whatever has passed through it: a copy of the plane, masked to the moving public token
+      const tint = svgEl(pubW.m, 113, 73, '10 108 113 73');
+      tint.style.left = '10px'; tint.style.top = '108px';
+      tint.style.webkitMaskImage = tint.style.maskImage = `url(${V}1-public.svg)`;
+      tint.style.webkitMaskSize = tint.style.maskSize = '113px 73px';
+      tint.innerHTML = '<path d="M192 35L224 53V233L192 215V35Z" fill="#0AD9DC" fill-opacity="0.11" stroke="#0AD9DC" stroke-width="1.25"/>';
+      const rp = L(st, V + '1-public.svg', 294, 108, 113, 73);
       const lab = ['UNSHIELD', 'CLAIM'].map((t, i) => { const p = document.createElement('p'); p.className = 'ly s05-lab'; p.textContent = t; p.style.left = (i ? 249 : 99) + 'px'; p.style.width = (i ? 60 : 76) + 'px'; st.appendChild(p); return p; });
-      const s = svgOver(st);
-      s.innerHTML = '<rect class="pk" x="-3.5" y="-3.5" width="7" height="7" fill="#0AD9DC" stroke="#001623" stroke-width=".75" opacity="0"/>';
-      const pk = $('.pk', s);
       fig.classList.add('ready');
-      let anim = 0;
-      rests[2] = () => { cancelAnimationFrame(anim); anim = 0; pk.setAttribute('opacity', 0); [c, pub, plane].forEach(e => set(e, { transition: 'none', opacity: '', transform: '', filter: '' })); lab.forEach(l => l.classList.remove('hot')); };
-      plays[2] = () => {
-        set(pub, { transition: 'none', opacity: '0', transform: 'translateY(6px)' });
-        const t0 = performance.now();
-        const f = now => {
-          const t = (now - t0) / 1000;
-          if (t < 0.9) { const u = EI(t / 0.9); pk.setAttribute('transform', `translate(${lerp(123, 208, u).toFixed(2)} 143)`); pk.setAttribute('opacity', Math.min(1, t / 0.15)); lab[0].classList.add('hot'); set(c, { transition: 'opacity .64s', opacity: '.45' }); }
-          else if (t < 2.4) { pk.setAttribute('transform', 'translate(208 143)'); pk.setAttribute('opacity', (0.55 + 0.45 * Math.cos((t - 0.9) * Math.PI * 2.4)).toFixed(3)); set(plane, { filter: `brightness(${(1 + 0.05 * Math.sin((t - 0.9) * Math.PI * 2.4)).toFixed(3)})` }); }
-          else if (t < 3.2) { const u = EI((t - 2.4) / 0.8); lab[0].classList.remove('hot'); lab[1].classList.add('hot'); set(plane, { filter: '' }); pk.setAttribute('transform', `translate(${lerp(208, 294, u).toFixed(2)} 143)`); pk.setAttribute('opacity', 1); }
-          else { pk.setAttribute('opacity', 0); set(pub, { transition: 'opacity .64s cubic-bezier(.2,0,0,1), transform .64s cubic-bezier(.2,0,0,1)', opacity: '1', transform: 'none' }); later(() => { lab[1].classList.remove('hot'); set(c, { transition: 'opacity .64s', opacity: '' }); }, 1000); return; }
-          anim = requestAnimationFrame(f);
-        };
-        anim = requestAnimationFrame(f);
+      fetch(V + '3-plane.svg').then(r => r.text()).then(txt => {
+        const svg = new DOMParser().parseFromString(txt, 'image/svg+xml').documentElement;
+        if (svg.nodeName !== 'svg') return;
+        svg.setAttribute('class', 'ly'); svg.style.cssText = 'left:0;top:0;width:416px;height:296px;overflow:visible';
+        const gl = document.createElementNS(NS, 'g'), gr = document.createElementNS(NS, 'g');
+        $$('path[stroke-opacity="0.13"]', svg).forEach(p => { const x = +(/M([\d.]+)/.exec(p.getAttribute('d')) || [0, 0])[1]; (x < 200 ? gl : gr).appendChild(p); });
+        const root = svg.firstElementChild || svg; root.insertBefore(gr, root.firstChild); root.insertBefore(gl, root.firstChild);
+        holder.replaceChild(svg, plateImg); shL = gl; shR = gr;
+      }).catch(() => { });
+      const place = d => {
+        encW.m.style.transform = pubW.m.style.transform = `translateX(${d.toFixed(2)}px)`;
+        tint.setAttribute('viewBox', `${(10 + d).toFixed(2)} 108 113 73`);
+        if (shL) shL.setAttribute('transform', `translate(${d.toFixed(2)} 0)`);
       };
-      ticks.add(() => { if (!seen(box)) return; c.churn(0.04); });
+      const R = runner();
+      const fade = (els, o, x) => els.forEach(e => { if (!e) return; if (e.style) { e.style.opacity = o; e.style.transform = x || ''; } });
+      const restF = () => { R.stop(); place(0); fade([encW, rp], ''); if (shL) { shL.style.opacity = ''; shR.style.opacity = ''; } pulseP.setAttribute('opacity', 0); lab.forEach(l => l.classList.remove('hot')); };
+      restF();
+      rests[2] = restF;
+      plays[2] = () => {
+        R.go(t => {
+          if (t < 0.32) { const u = EP(seg(t, 0, 0.32)); rp.style.opacity = (1 - u).toFixed(3); rp.style.transform = `translateY(${(3 * u).toFixed(2)}px)`; if (shR) shR.style.opacity = (1 - u).toFixed(3); return; }
+          if (t < 1.36) { lab[0].classList.add('hot'); place(141.5 * EI(seg(t, 0.36, 1.36))); return; }
+          if (t < 2.64) { const u = seg(t, 1.36, 2.64); pulseP.setAttribute('opacity', (0.1 * Math.sin(Math.PI * 3 * u) ** 2).toFixed(3)); c.burst = 2; place(141.5 + 1.2 * Math.sin(Math.PI * 4 * u) * (1 - u)); return; }
+          if (t < 3.6) { pulseP.setAttribute('opacity', 0); lab[0].classList.remove('hot'); lab[1].classList.add('hot'); place(141.5 + 142.5 * EI(seg(t, 2.64, 3.6))); return; }
+          if (t < 3.86) { place(284 + 2.5 * settle(seg(t, 3.6, 3.86))); return; }
+          if (rp.style.opacity !== '1') {
+            // the moving token now sits exactly where the resting one does: swap, then bring a new encrypted token in
+            rp.style.opacity = '1'; rp.style.transform = ''; if (shR) shR.style.opacity = '';
+            place(0); encW.style.opacity = '0'; if (shL) shL.style.opacity = '0';
+          }
+          if (t < 4.6) { const u = EP(seg(t, 3.96, 4.6)); encW.style.opacity = u.toFixed(3); encW.style.transform = `translateX(${(-8 * (1 - u)).toFixed(2)}px)`; if (shL) shL.style.opacity = u.toFixed(3); if (t > 4.2) lab[1].classList.remove('hot'); return; }
+          restF();
+          return false;
+        });
+      };
+      ticks.add(() => { if (!seen(box)) return; c.churn(c.burst ? 0.3 : 0.04); if (c.burst) c.burst--; });
     }
 
     // the story: 5 s per step, in order, then loop; pauses off screen and restarts at 01
