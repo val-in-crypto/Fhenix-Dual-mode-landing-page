@@ -217,6 +217,52 @@
     inner.style.transitionDelay = (i * 0.08) + 's';
     $$('em', inner).forEach(em => em.style.transitionDelay = (i * 0.08 + 0.12) + 's');
   }));
+  /* ---------- every section title arrives encrypted and decrypts left to right on the cipher tick ----------
+     Each character gets its own span (words stay unbreakable); while scrambling, every span is locked to its
+     real glyph's width so nothing reflows, and narrow slots (i, l, punctuation) draw narrow cipher glyphs. */
+  const prepTitle = h => {
+    if (h._chars) return h._chars;
+    h.setAttribute('aria-label', [...h.children].map(l => l.textContent).join(' ').replace(/\s+/g, ' ').trim());
+    const chars = [];
+    const walk = n => [...n.childNodes].forEach(c => {
+      if (c.nodeType === 1) return walk(c);
+      if (c.nodeType !== 3) return;
+      const frag = document.createDocumentFragment();
+      c.textContent.split(/(\s+)/).forEach(w => {
+        if (!w) return;
+        if (/^\s+$/.test(w)) return frag.appendChild(document.createTextNode(w));
+        const ws = document.createElement('span'); ws.className = 'tw'; ws.setAttribute('aria-hidden', 'true');
+        [...w].forEach(ch => { const s = document.createElement('span'); s.className = 'tc'; s.textContent = ch; s._ch = ch; ws.appendChild(s); chars.push(s); });
+        frag.appendChild(ws);
+      });
+      c.replaceWith(frag);
+    });
+    walk(h);
+    return (h._chars = chars);
+  };
+  const decryptTitle = async h => {
+    if (reduce || h._td) return; h._td = true;
+    const cs = prepTitle(h);
+    await fontsReady;
+    const em = parseFloat(getComputedStyle(h).fontSize);
+    cs.forEach(s => { s._w = s.getBoundingClientRect().width; s._set = s._w < em * 0.42 ? '.:;|' : HEX; });
+    cs.forEach(s => { s.style.width = s._w + 'px'; });
+    h.classList.add('deco');
+    const n = cs.length, total = Math.min(12, 6 + n / 8);
+    let f = 0;
+    const tick = () => {
+      const settled = Math.floor((f / total) * n);
+      cs.forEach((s, i) => {
+        if (i < settled) { if (s._sc) { s.textContent = s._ch; s._sc = false; s.classList.remove('sc'); } }
+        else { s.textContent = rnd(s._set); if (!s._sc) { s._sc = true; s.classList.add('sc'); } }
+      });
+      if (f++ < total) setTimeout(tick, 80 + Math.random() * 40);
+      else { cs.forEach(s => { s.textContent = s._ch; s._sc = false; s.classList.remove('sc'); s.style.width = ''; }); h.classList.remove('deco'); }
+    };
+    tick();
+  };
+  $$('[data-lines]').forEach(prepTitle);
+
   // rules draw first, rows fade up 60 ms apart
   $$('.table').forEach(t => $$('.row', t).forEach((r, i) => r.style.setProperty('--rd', (i * 0.06) + 's')));
   $$('.options').forEach(t => [...t.children].forEach((r, i) => r.style.setProperty('--rd', (i * 0.12) + 's')));
@@ -227,6 +273,7 @@
   const onIn = new Map();
   const fire = el => {
     el.classList.add('in');
+    if (el.matches('[data-lines]')) decryptTitle(el);
     if (el.matches('[data-decrypt]')) decrypt(el);
     $$('[data-decrypt]', el).forEach(decrypt);
     if (el.classList.contains('sep')) { const ix = $('.ix', el); if (ix) odo(ix, ix.textContent); }
@@ -581,18 +628,17 @@
       svg.innerHTML = '<rect x="16" y="40" width="160" height="160" fill="none" stroke="#0AD9DC"/><path class="ld" stroke="#0AD9DC" fill="none"/><rect class="halo" width="42" height="42" fill="none" stroke="#fff" stroke-width="3" opacity=".9"/><rect class="sq" width="40" height="40" fill="none" stroke="#0AD9DC"/><rect class="m1" width="6" height="6" fill="#0AD9DC"/><rect x="13" y="37" width="6" height="6" fill="#0AD9DC"/>' +
         '<polygon class="pulse" points="400,422 456.12,454.4 456.12,479.6 400,512 343.88,479.6 343.88,454.4"/>';
       over.appendChild(svg);
-      // one annotation group per layer: mark pops, leader draws out to the label, label decrypts
+      // one annotation group per layer: the leader draws out to the label, then the label decrypts
       const GRP = [
-        { tags: [5, 6], marks: [[572, 466]], lines: [['M578 469.5H768', '#001623'], ['M369 483.5H152', '#001623']] },   // base: token contract + totalSupply
-        { tags: [4], marks: [[572, 336]], lines: [['M578 339.5H768', '#001623']] },                                        // unshielded
-        { tags: [2, 3], marks: [[572, 214]], lines: [['M578 217.5H768', '#001623'], ['M403 123.5H768', '#0AD9DC']] }       // shielded + one address
+        { tags: [5, 6], lines: [['M572 469.5H768', '#001623'], ['M369 483.5H152', '#001623']] },   // base: token contract + totalSupply
+        { tags: [4], lines: [['M572 339.5H768', '#001623']] },                                        // unshielded
+        { tags: [2, 3], lines: [['M572 217.5H768', '#001623'], ['M403 123.5H768', '#0AD9DC']] }       // shielded + one address
       ].map(G => {
         const el = div('grp', st); el.style.cssText = 'position:absolute;inset:0';
         const s = document.createElementNS(NS, 'svg');
         s.setAttribute('width', 1312); s.setAttribute('height', 640); s.setAttribute('viewBox', '0 0 1312 640');
         s.style.cssText = 'position:absolute;left:0;top:0;overflow:visible';
-        s.innerHTML = G.lines.map(([d, c]) => `<path class="lead" d="${d}" stroke="${c}" fill="none" pathLength="1"/>`).join('') +
-          G.marks.map(([x, y]) => `<rect class="mk" x="${x}" y="${y}" width="6" height="6" fill="#0AD9DC"/>`).join('');
+        s.innerHTML = G.lines.map(([d, c]) => `<path class="lead" d="${d}" stroke="${c}" fill="none" pathLength="1"/>`).join('');
         el.appendChild(s);
         return Object.assign(G, { el, on: false });
       });
