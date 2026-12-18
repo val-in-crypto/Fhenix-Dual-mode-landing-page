@@ -786,120 +786,113 @@
     const plays = [() => {}, () => {}, () => {}], rests = [() => {}, () => {}, () => {}];
     const NS = 'http://www.w3.org/2000/svg';
 
-    // 01 · the cube drops into the tray; cells flip from hatched to cyan in a wave from where it lands
-    (async () => {
-      const fig = $('#s05-1'); const img = $('img', fig);
-      try {
-        const txt = await (await fetch(img.getAttribute('src'))).text();
-        const svg = new DOMParser().parseFromString(txt, 'image/svg+xml').documentElement;
-        if (svg.nodeName !== 'svg') return;
-        const holder = div('', fig); holder.style.cssText = 'position:relative'; holder.appendChild(svg);
-        svg.style.cssText = 'display:block;width:100%;height:auto;overflow:hidden';
-        $$('rect', svg).forEach(r => { if (!r.closest('defs') && +r.getAttribute('width') >= 416) r.remove(); });   // Figma page / section grounds
-        img.replaceWith(holder);
-        const paths = $$('path', svg);
-        const TRAY = ['#0AD9DC', '#007A7E', '#E2F8F9'];
-        const tray = paths.filter(p => TRAY.includes((p.getAttribute('fill') || '').toUpperCase()));
-        const cube = paths.filter(p => /^(Fill|Hatching|Line Â· illus|Face Â· surface)/.test(p.id) || /^(Fill|Hatching|Line .{1,3}illus|Face .{1,3}surface)/.test(p.id));
-        const extra = paths.filter(p => /^(Dashed|Marker|Line .{1,3}ink)/.test(p.id));
-        const gCube = document.createElementNS(NS, 'g');
-        cube[0].parentNode.insertBefore(gCube, cube[0]); cube.forEach(p => gCube.appendChild(p));
-        const orig = new Map(tray.map(p => [p, p.getAttribute('fill')]));
-        const dist = new Map(tray.map(p => { const m = /M([\d.]+) ([\d.]+)/.exec(p.getAttribute('d')); return [p, m ? Math.hypot(+m[1] - 208, +m[2] - 150) : 0]; }));
-        const set = (el, css) => Object.assign(el.style, css);
-        const restAll = () => {
-          tray.forEach(p => set(p, { transition: 'none', fill: '', stroke: '', strokeWidth: '' }));
-          set(gCube, { transition: 'none', transform: '', opacity: '' });
-          extra.forEach(p => set(p, { transition: 'none', opacity: '' }));
-        };
-        rests[0] = restAll;
-        plays[0] = () => {
-          tray.forEach(p => set(p, { transition: 'none', fill: '#ffffff', stroke: 'rgba(0,22,35,.35)', strokeWidth: '.6' }));
-          set(gCube, { transition: 'none', transform: 'translateY(-44px)', opacity: '0' });
-          extra.forEach(p => set(p, { transition: 'none', opacity: '0' }));
-          void svg.getBoundingClientRect();
-          setTimeout(() => set(gCube, { transition: 'transform .64s cubic-bezier(.2,0,0,1), opacity .32s', transform: 'none', opacity: '1' }), 150);
-          setTimeout(() => extra.forEach(p => set(p, { transition: 'opacity .32s', opacity: '1' })), 650);
-          setTimeout(() => tray.forEach(p => { const dl = dist.get(p) * 9; set(p, { transition: `fill .16s steps(1) ${dl}ms, stroke .16s ${dl}ms`, fill: orig.get(p), stroke: 'transparent' }); }), 800);
-        };
-      } catch (e) { }
-    })();
+    // v3 tokens: each scene is rebuilt from its Figma layers so the coins, plane and ciphertext can move
+    const V = 'assets/s05/v3/';
+    const HEXL = ['b0fa74b66a217d34512dfc28bc3e', '637881b9f5b70a07b4a87fbe51e6', '7f8d2bc042cb8f3c2aa29c0e1a7b', '694ae717ce390f9f41b9a8c8cc56', '1b99601569503fe0c9c084bdb472',
+      '000f39e1a4b7c2d0f6a380e7f4a9', 'c2eb0fa74b66a512dfc28bc3e637', '881b9f5b70a07b4a87fbe51e67f8', 'd2bc042cb8f3c2aa29c0e1a7b694', 'ae717ce390f9f41b9a8c8cc561b9'];
+    const L = (st, src, x, y, w, h, cls) => { const i = document.createElement('img'); i.src = src; i.alt = ''; i.className = 'ly' + (cls ? ' ' + cls : ''); i.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; st.appendChild(i); return i; };
+    // a confidential token: rim, face, masked hex (live text) and accent outline, inside a box at (x, y)
+    const conf = (st, n, o) => {
+      const g = div('ly tok', st); g.style.cssText = `left:${o.x}px;top:${o.y}px;width:${o.w}px;height:${o.h}px`;
+      L(g, V + n + '-rim.svg', o.rim[0], o.rim[1], o.rim[2], o.rim[3]);
+      L(g, V + n + '-face.svg', o.face[0], o.face[1], o.face[2], o.face[3]);
+      const t = div('ly hex', g);
+      t.style.cssText = `left:${o.tx - o.w / 2}px;top:${o.ty}px;width:${o.w}px;font-size:${o.fs}px;line-height:${o.lh}px;` +
+        `-webkit-mask-image:url(${V}${n}-mask.svg);mask-image:url(${V}${n}-mask.svg);-webkit-mask-position:${o.mp[0]}px ${o.mp[1]}px;mask-position:${o.mp[0]}px ${o.mp[1]}px;` +
+        `-webkit-mask-size:${o.ms[0]}px ${o.ms[1]}px;mask-size:${o.ms[0]}px ${o.ms[1]}px`;
+      const rows = HEXL.slice(0, o.rows).map(s => { const p = document.createElement('p'); p.textContent = s.slice(0, o.cols); t.appendChild(p); return p; });
+      L(g, V + n + '-outline.svg', 0, 0, o.out[0], o.out[1], 'outl');
+      g.churn = k => rows.forEach(p => { const a = [...p.textContent]; a.forEach((c, i) => { if (Math.random() < k) a[i] = rnd(HEX); }); p.textContent = a.join(''); });
+      g.hex = t;
+      return g;
+    };
+    const svgOver = st => { const s = document.createElementNS(NS, 'svg'); s.setAttribute('width', 416); s.setAttribute('height', 296); s.setAttribute('viewBox', '0 0 416 296'); s.classList.add('ly'); s.style.cssText = 'left:0;top:0;overflow:visible'; st.appendChild(s); return s; };
+    const set = (el, css) => Object.assign(el.style, css);
+    const T = [];
+    const later = (f, ms) => T.push(setTimeout(f, ms));
 
-    // 02 · the packet scrambles as it travels; both end cubes stay plainly visible
-    (async () => {
-      const fig = $('#s05-2');
-      try {
-        const sh = await sheet('assets/s05/02-packet@2x.png', 416, 296); await fontsReady;
-        const PKT = [[227.49, 44], [287, 81], [287, 146], [227.49, 184], [168, 146], [168, 81]];
-        const isInk = (r, g, b) => r < 90 && g < 100 && b < 110;
-        const g = grid(sh, { ink: isInk, region: [PKT], fg: '#001623' });
-        const RAMP = ' .:-=+*#%@';
-        g.lit.forEach(c => { c.r = clamp(Math.round(c.n * 22), 1, 9); });
-        const st = stage(fig, 416, 296);
-        const base = canvas(sh), sprite = canvas(sh);
-        const bx = base.getContext('2d'), S = sh.S;
-        bx.drawImage(sh.c, 0, 0);
-        bx.save(); poly(bx, PKT, S); bx.fillStyle = '#fff'; bx.fill(); bx.clip();
-        bx.strokeStyle = '#001623'; bx.lineWidth = S; bx.setLineDash([2.977 * S, 2.977 * S]);
-        bx.beginPath(); bx.moveTo(89.0553 * S, 152.75 * S); bx.lineTo(370 * S, 152.75 * S); bx.stroke(); bx.restore();
-        const drawSprite = () => drawLayer(sprite, sh, { clip: [PKT] });
-        drawSprite();
-        sprite.style.transformOrigin = '227.49px 113.75px';
-        st.append(base, sprite);
-        fig.classList.add('ready');
-        let anim = 0;
-        const scr = k => { const n = Math.max(1, Math.round(g.lit.length * k)); for (let i = 0; i < n; i++) { const c = g.lit[(Math.random() * g.lit.length) | 0]; g.put(c, RAMP[clamp(c.r + ((Math.random() * 3) | 0) - 1, 1, 9)]); } drawSprite(); };
-        rests[1] = () => { cancelAnimationFrame(anim); anim = 0; sprite.style.transform = ''; sprite.style.opacity = ''; };
-        plays[1] = () => {
-          const t0 = performance.now();
-          const f = now => {
-            const t = (now - t0) / 1000;
-            if (t < 3.6) {
-              const u = t / 3.6, e = EI(u);
-              const x = lerp(-142.9, 142.9, e), s = 0.32 + 0.68 * Math.sin(Math.PI * e);
-              const o = u < 0.06 ? u / 0.06 : u > 0.94 ? (1 - u) / 0.06 : 1;
-              sprite.style.transform = `translateX(${x.toFixed(2)}px) scale(${s.toFixed(3)})`; sprite.style.opacity = o.toFixed(3);
-            } else if (t < 4.4) {
-              const u = EP(clamp((t - 3.8) / 0.6));
-              sprite.style.transform = `scale(${(0.6 + 0.4 * u).toFixed(3)})`; sprite.style.opacity = u.toFixed(3);
-            } else { sprite.style.transform = ''; sprite.style.opacity = ''; return; }
-            anim = requestAnimationFrame(f);
-          };
+    // 01 · shield: the public token sinks through the cyan plane; the encrypted token below lights up and its hex churns in
+    {
+      const fig = $('#s05-1'), st = stage(fig, 416, 296);
+      L(st, V + '1-shadow.svg', 0, 0, 416, 296);
+      const c = conf(st, 1, { x: 126, y: 164, w: 164, h: 104, rim: [0.34, 48.96, 163.19, 55.09], face: [0.34, -0.66, 163.19, 94.3], tx: 81.5, ty: 2, fs: 6.2, lh: 7.75, mp: [6.867, 2.955], ms: [150.135, 83.07], rows: 10, cols: 28, out: [163.54, 104.21] });
+      const plane = L(st, V + '1-plane.svg', 0, 0, 416, 296);
+      const pub = L(st, V + '1-public.svg', 126, 24, 164, 106);
+      fig.classList.add('ready');
+      rests[0] = () => { [pub, plane, c.hex].forEach(e => set(e, { transition: 'none', transform: '', opacity: '', filter: '' })); };
+      plays[0] = () => {
+        set(c.hex, { transition: 'none', opacity: '0' });
+        set(pub, { transition: 'none', transform: 'none', opacity: '1' });
+        void pub.offsetWidth;
+        set(pub, { transition: 'transform 1.2s cubic-bezier(.45,0,.2,1), opacity .5s linear .7s', transform: 'translateY(140px)', opacity: '0' });
+        later(() => set(plane, { transition: 'filter .16s', filter: 'brightness(1.08) saturate(1.6)' }), 700);
+        later(() => set(plane, { transition: 'filter .64s', filter: '' }), 900);
+        later(() => { set(c.hex, { transition: 'opacity .64s cubic-bezier(.2,0,0,1)', opacity: '1' }); c.burst = 6; }, 1000);
+        later(() => { set(pub, { transition: 'none', transform: 'translateY(-10px)', opacity: '0' }); void pub.offsetWidth; set(pub, { transition: 'transform .64s cubic-bezier(.2,0,0,1), opacity .64s', transform: 'none', opacity: '1' }); }, 3000);
+      };
+      ticks.add(() => { if (!seen(box)) return; c.churn(c.burst ? 0.3 : 0.04); if (c.burst) c.burst--; });
+    }
+
+    // 02 · transfer: an encrypted packet leaves the sender, passes through the token (the hex churns hard), and lands with the receiver
+    {
+      const fig = $('#s05-2'), st = stage(fig, 416, 296);
+      L(st, V + '2-path.svg', 0, 0, 416, 296);
+      const c = conf(st, 2, { x: 124, y: 80, w: 168, h: 107, rim: [0.35, 50.4, 167.996, 56.71], face: [0.35, -0.65, 167.989, 97.015], tx: 84, ty: 2, fs: 6.4, lh: 8, mp: [7.07, 3.101], ms: [154.551, 85.513], rows: 10, cols: 28, out: [168.35, 107.275] });
+      const s = svgOver(st);
+      s.innerHTML = '<path class="trk" d="M56 196V133H124M292 133H360V191" fill="none" stroke="none"/><rect class="pk" x="-3.5" y="-3.5" width="7" height="7" fill="#0AD9DC" stroke="#001623" stroke-width=".75" opacity="0"/>';
+      const pk = $('.pk', s);
+      const A = [[56, 196], [56, 133], [124, 133]], B = [[292, 133], [360, 133], [360, 191]];
+      const along = (P, u) => { const segs = P.slice(1).map((p, i) => Math.hypot(p[0] - P[i][0], p[1] - P[i][1])); let d = u * segs.reduce((a, b) => a + b, 0); for (let i = 0; i < segs.length; i++) { if (d <= segs[i]) { const k = d / segs[i]; return [lerp(P[i][0], P[i + 1][0], k), lerp(P[i][1], P[i + 1][1], k)]; } d -= segs[i]; } return P[P.length - 1]; };
+      fig.classList.add('ready');
+      let anim = 0;
+      rests[1] = () => { cancelAnimationFrame(anim); anim = 0; pk.setAttribute('opacity', 0); set(c, { filter: '' }); };
+      plays[1] = () => {
+        const t0 = performance.now();
+        const f = now => {
+          const t = (now - t0) / 1000;
+          let p = null, o = 1;
+          if (t < 1.1) { p = along(A, EI(t / 1.1)); o = Math.min(1, t / 0.15); }
+          else if (t < 2.2) { o = 0; c.burst = 2; set(c, { filter: `drop-shadow(0 0 ${(6 * Math.sin(Math.PI * (t - 1.1) / 1.1)).toFixed(1)}px rgba(10,217,220,.8))` }); }
+          else if (t < 3.3) { set(c, { filter: '' }); p = along(B, EI((t - 2.2) / 1.1)); o = t > 3.15 ? (3.3 - t) / 0.15 : 1; }
+          else { pk.setAttribute('opacity', 0); return; }
+          if (p) pk.setAttribute('transform', `translate(${p[0].toFixed(2)} ${p[1].toFixed(2)})`);
+          pk.setAttribute('opacity', p ? o.toFixed(3) : 0);
           anim = requestAnimationFrame(f);
         };
-        ticks.add(() => { if (box._active === 1 && seen(box)) scr(0.08); });
-      } catch (e) { }
-    })();
+        anim = requestAnimationFrame(f);
+      };
+      ticks.add(() => { if (!seen(box)) return; c.churn(c.burst ? 0.35 : 0.04); if (c.burst) c.burst--; });
+    }
 
-    // 03 · two beats with a held pause: request (dashes run while pending), then claim (the cube fills cyan)
-    (async () => {
-      const fig = $('#s05-3');
-      try {
-        const sh = await sheet('assets/s05/03-unshield@2x.png', 416, 296);
-        const st = stage(fig, 416, 296);
-        const base = canvas(sh), bx = base.getContext('2d'), S = sh.S;
-        bx.drawImage(sh.c, 0, 0);
-        const HEXC = [[185.51, 111], [219.29, 130.5], [219.29, 169.5], [185.51, 189], [151.74, 169.5], [151.74, 130.5]];
-        poly(bx, grow(HEXC, 2), S); bx.fillStyle = '#fff'; bx.fill();
-        st.appendChild(base);
-        const svg = document.createElementNS(NS, 'svg');
-        svg.setAttribute('width', 416); svg.setAttribute('height', 296); svg.setAttribute('viewBox', '0 0 416 296');
-        svg.innerHTML = '<path class="dc" d="M185.51 111L219.29 130.5L219.29 169.5L185.51 189L151.74 169.5L151.74 130.5Z M151.74 130.5L185.51 150L219.29 130.5 M185.51 150V189" fill="none" stroke="#001623" stroke-dasharray="2.8 2.8"/>' +
-          '<path class="tf" d="M305.02 111L338.8 130.5L305.02 150L271.25 130.5L305.02 111Z" fill="#0AD9DC" stroke="#001623" stroke-width="1.25"/>';
-        st.appendChild(svg);
-        fig.classList.add('ready');
-        const dc = $('.dc', svg), tf = $('.tf', svg);
-        let tm = [];
-        rests[2] = () => { tm.forEach(clearTimeout); tm = []; dc.classList.remove('dashrun'); tf.style.transition = 'none'; tf.style.fill = ''; };
-        plays[2] = () => {
-          rests[2]();
-          tf.style.fill = '#ffffff'; void tf.getBBox();
-          dc.classList.add('dashrun');
-          tm.push(setTimeout(() => dc.classList.remove('dashrun'), 2400));
-          tm.push(setTimeout(() => { tf.style.transition = 'fill .64s cubic-bezier(.2,0,0,1)'; tf.style.fill = '#0AD9DC'; }, 3000));
+    // 03 · unshield, then claim: the encrypted token crosses into the verification plane (request, held while pending),
+    // then the public token is claimed on the far side
+    {
+      const fig = $('#s05-3'), st = stage(fig, 416, 296);
+      const plane = L(st, V + '3-plane.svg', 0, 0, 416, 296);
+      const c = conf(st, 3, { x: 10, y: 108, w: 113, h: 72, rim: [0.24, 33.84, 112.798, 38.077], face: [0.23, 0, 112.8, 64.155], tx: 56.5, ty: 1, fs: 5.2, lh: 6.5, mp: [5.875, 2.821], ms: [101.52, 56.043], rows: 8, cols: 26, out: [113.035, 72.0275] });
+      const pub = L(st, V + '1-public.svg', 294, 108, 113, 73);
+      const lab = ['UNSHIELD', 'CLAIM'].map((t, i) => { const p = document.createElement('p'); p.className = 'ly s05-lab'; p.textContent = t; p.style.left = (i ? 249 : 99) + 'px'; p.style.width = (i ? 60 : 76) + 'px'; st.appendChild(p); return p; });
+      const s = svgOver(st);
+      s.innerHTML = '<rect class="pk" x="-3.5" y="-3.5" width="7" height="7" fill="#0AD9DC" stroke="#001623" stroke-width=".75" opacity="0"/>';
+      const pk = $('.pk', s);
+      fig.classList.add('ready');
+      let anim = 0;
+      rests[2] = () => { cancelAnimationFrame(anim); anim = 0; pk.setAttribute('opacity', 0); [c, pub, plane].forEach(e => set(e, { transition: 'none', opacity: '', transform: '', filter: '' })); lab.forEach(l => l.classList.remove('hot')); };
+      plays[2] = () => {
+        set(pub, { transition: 'none', opacity: '0', transform: 'translateY(6px)' });
+        const t0 = performance.now();
+        const f = now => {
+          const t = (now - t0) / 1000;
+          if (t < 0.9) { const u = EI(t / 0.9); pk.setAttribute('transform', `translate(${lerp(123, 208, u).toFixed(2)} 143)`); pk.setAttribute('opacity', Math.min(1, t / 0.15)); lab[0].classList.add('hot'); set(c, { transition: 'opacity .64s', opacity: '.45' }); }
+          else if (t < 2.4) { pk.setAttribute('transform', 'translate(208 143)'); pk.setAttribute('opacity', (0.55 + 0.45 * Math.cos((t - 0.9) * Math.PI * 2.4)).toFixed(3)); set(plane, { filter: `brightness(${(1 + 0.05 * Math.sin((t - 0.9) * Math.PI * 2.4)).toFixed(3)})` }); }
+          else if (t < 3.2) { const u = EI((t - 2.4) / 0.8); lab[0].classList.remove('hot'); lab[1].classList.add('hot'); set(plane, { filter: '' }); pk.setAttribute('transform', `translate(${lerp(208, 294, u).toFixed(2)} 143)`); pk.setAttribute('opacity', 1); }
+          else { pk.setAttribute('opacity', 0); set(pub, { transition: 'opacity .64s cubic-bezier(.2,0,0,1), transform .64s cubic-bezier(.2,0,0,1)', opacity: '1', transform: 'none' }); later(() => { lab[1].classList.remove('hot'); set(c, { transition: 'opacity .64s', opacity: '' }); }, 1000); return; }
+          anim = requestAnimationFrame(f);
         };
-      } catch (e) { }
-    })();
+        anim = requestAnimationFrame(f);
+      };
+      ticks.add(() => { if (!seen(box)) return; c.churn(0.04); });
+    }
 
     // the story: 5 s per step, in order, then loop; pauses off screen and restarts at 01
     let idx = -1, timer = 0;

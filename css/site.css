@@ -8,7 +8,7 @@
   --line-strong:#0016233d; --line:#0016231f;
   --surface:#fff; --paper:#fff; /* page ground: white */
   --conf:#003246; --on-conf:#f1f4f5;
-  --accent:#0ad9dc; --accent-ink:#007a7e; --accent-tint:#e2f8f9; --on-accent:#001623;
+  --accent:#0ad9dc; --accent-ink:#003246; --accent-tint:#e2f8f9; --on-accent:#001623;
   --pad:64px; --rail:32px; --gap:32px;
   --ease-precise:cubic-bezier(.2,0,0,1);
   --ease-ink:cubic-bezier(.45,0,.2,1);
@@ -253,6 +253,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .obj .tag{position:absolute;top:8px;left:0;padding:4px 6px;z-index:2}
 .obj .ill{width:100%}
 .obj > .stagefig{width:100%}
+.obj .ly{position:absolute;display:block;max-width:none}
+.obj .hex{font:500 6px/8px var(--mono);letter-spacing:.4px;color:#0ad9dc85;text-align:center;white-space:nowrap;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+.obj .hex p{margin:0}
+.obj .s05-lab{top:238px;margin:0;text-align:center;font:500 10px/13px var(--mono);letter-spacing:1.4px;color:#001623d9;transition:color .32s var(--ease-precise),background .32s var(--ease-precise)}
+.obj .s05-lab.hot{color:var(--on-accent);background:var(--accent)}
+.s05 .step .num-display{display:none}
 .steps{margin-top:16px}
 .step{position:relative;display:flex;flex-direction:column;gap:16px;border-top:1px solid var(--line-strong);padding-top:24px;margin-top:40px;transition:opacity var(--d-ui) var(--ease-precise)}
 .step .bar{position:absolute;left:0;top:-1px;height:2px;width:100%;background:var(--accent);transform:scaleX(0);transform-origin:left}
@@ -578,5 +584,5 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 /* section titles: encrypted on arrival, decrypting left to right */
 .tw{white-space:nowrap}
 .deco .tc{display:inline-block;text-align:center}
-.tc.sc{color:var(--accent-ink)}
+.tc.sc{color:var(--accent)}
 .sec-accent .tc.sc{color:inherit;opacity:.5}
