@@ -542,6 +542,23 @@
       scrub(() => ctx.fillRect(12, 36, 168, 168));
       scrub(() => ctx.fillRect(295, 107, 48, 48));
       scrub(() => { ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(176, 40); ctx.lineTo(300, 112); ctx.moveTo(176, 200); ctx.lineTo(300, 152); ctx.stroke(); });
+      // lift the baked layer marks and leader lines too: each layer's mark, leader and label are rebuilt
+      // live and arrive together. heal() repaints a band from a copy of the drawing shifted by v, where v
+      // runs along the slab edges (so hatching and the base grid continue through the patch unbroken).
+      const topPath = () => { ctx.beginPath(); TOP.forEach(([x, y], i) => i ? ctx.lineTo(x * S, y * S) : ctx.moveTo(x * S, y * S)); ctx.closePath(); };
+      const heal = (x, y, w, h, vx, vy, offTop) => {
+        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+        if (offTop) { topPath(); ctx.rect(0, 0, sh.c.width, sh.c.height); ctx.clip('evenodd'); }
+        ctx.drawImage(sh.c, (x + vx) * S, (y + vy) * S, w * S, h * S, x * S, y * S, w * S, h * S); ctx.restore();
+      };
+      heal(570, 212.5, 55, 9, 22.5, -13); heal(625, 212.5, 145, 9, 0, -12);      // shielded
+      heal(570, 334.5, 55, 9, 22.5, -13); heal(625, 334.5, 145, 9, 0, -12);      // unshielded
+      heal(570, 464.5, 40, 9, 22.5, -13); heal(610, 464.5, 160, 9, 0, 12);       // token contract
+      heal(148, 480.5, 198.5, 5.5, -31, -18);                                    // totalSupply, one base-grid cell over
+      heal(346.5, 480.5, 24, 5.5, 14, 8);                                        // …and where it runs into the cube, along the cube's lower edge
+      heal(582, 121, 188, 5, 0, -8, true);                                       // one address, off the slab
+      heal(564, 121, 18, 5, -14, -8);                                            // …and across the slab's edge, along it
+      ctx.save(); ctx.setTransform(S, 0, 0, S, 0, 0); ctx.beginPath(); TOP.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath(); ctx.clip(); ctx.fillStyle = CONF; ctx.fillRect(403.5, 121, 160.5, 5); ctx.restore();
       const g = grid(sh, { ink: isAccent, bg: isConf, region: [TOP] });
       const st = stage(fig, 1312, 640);
       const L = { rest: canvas(sh, 'rest'), bot: canvas(sh), mid: canvas(sh), top: canvas(sh) };
@@ -564,7 +581,29 @@
       svg.innerHTML = '<rect x="16" y="40" width="160" height="160" fill="none" stroke="#0AD9DC"/><path class="ld" stroke="#0AD9DC" fill="none"/><rect class="halo" width="42" height="42" fill="none" stroke="#fff" stroke-width="3" opacity=".9"/><rect class="sq" width="40" height="40" fill="none" stroke="#0AD9DC"/><rect class="m1" width="6" height="6" fill="#0AD9DC"/><rect x="13" y="37" width="6" height="6" fill="#0AD9DC"/>' +
         '<polygon class="pulse" points="400,422 456.12,454.4 456.12,479.6 400,512 343.88,479.6 343.88,454.4"/>';
       over.appendChild(svg);
-      const tagEls = TAGS.map(t => { const s = document.createElement('span'); s.className = 'tagx' + (t.slab ? ' on-slab' : '') + (t.x > 700 ? ' side' : ''); s.textContent = t.t; s.style.left = t.x + 'px'; s.style.top = t.y + 'px'; over.appendChild(s); return s; });
+      // one annotation group per layer: mark pops, leader draws out to the label, label decrypts
+      const GRP = [
+        { tags: [5, 6], marks: [[572, 466]], lines: [['M578 469.5H768', '#001623'], ['M369 483.5H152', '#001623']] },   // base: token contract + totalSupply
+        { tags: [4], marks: [[572, 336]], lines: [['M578 339.5H768', '#001623']] },                                        // unshielded
+        { tags: [2, 3], marks: [[572, 214]], lines: [['M578 217.5H768', '#001623'], ['M403 123.5H768', '#0AD9DC']] }       // shielded + one address
+      ].map(G => {
+        const el = div('grp', st); el.style.cssText = 'position:absolute;inset:0';
+        const s = document.createElementNS(NS, 'svg');
+        s.setAttribute('width', 1312); s.setAttribute('height', 640); s.setAttribute('viewBox', '0 0 1312 640');
+        s.style.cssText = 'position:absolute;left:0;top:0;overflow:visible';
+        s.innerHTML = G.lines.map(([d, c]) => `<path class="lead" d="${d}" stroke="${c}" fill="none" pathLength="1"/>`).join('') +
+          G.marks.map(([x, y]) => `<rect class="mk" x="${x}" y="${y}" width="6" height="6" fill="#0AD9DC"/>`).join('');
+        el.appendChild(s);
+        return Object.assign(G, { el, on: false });
+      });
+      const tagEls = TAGS.map((t, i) => { const s = document.createElement('span'); s.className = 'tagx' + (t.slab ? ' on-slab' : '') + (t.x > 700 ? ' side' : ''); s.textContent = t.t; s.style.left = t.x + 'px'; s.style.top = t.y + 'px'; const G = GRP.find(G => G.tags.includes(i)); (G ? G.el : over).appendChild(s); return s; });
+      const show = (G, on) => {
+        if (G.on === on) return; G.on = on;
+        G.el.classList.toggle('on', on);
+        clearTimeout(G.tm);
+        if (on) G.tm = setTimeout(() => G.tags.forEach((i, k) => setTimeout(() => { const el = tagEls[i]; el.textContent = TAGS[i].t; el._dec = false; decrypt(el); }, k * 60)), 260);
+        if (on && G === GRP[0]) setTimeout(() => { pulse.classList.remove('go'); void pulse.getBBox(); pulse.classList.add('go'); tagEls[6].classList.remove('flash'); void tagEls[6].offsetWidth; tagEls[6].classList.add('flash'); }, 520);
+      };
       fig.classList.add('ready');
       const zx = zc.getContext('2d');
       const ld = $('.ld', svg), halo = $('.halo', svg), sq = $('.sq', svg), m1 = $('.m1', svg), pulse = $('.pulse', svg);
@@ -605,19 +644,24 @@
       let isDone = false, t0 = 0;
       const finish = () => {
         isDone = true; fig.classList.add('done');
-        tagEls.forEach((el, i) => setTimeout(() => { el._dec = false; decrypt(el); }, 200 + i * 60));
-        setTimeout(() => { pulse.classList.remove('go'); void pulse.getBBox(); pulse.classList.add('go'); tagEls[6].classList.remove('flash'); void tagEls[6].offsetWidth; tagEls[6].classList.add('flash'); }, 700);
+        [0, 1].forEach((i, k) => setTimeout(() => { tagEls[i].textContent = TAGS[i].t; tagEls[i]._dec = false; decrypt(tagEls[i]); }, 200 + k * 60));
         t0 = performance.now();
       };
-      if (reduce) { finish(); return; }
+      if (reduce) { GRP.forEach(G => show(G, true)); finish(); return; }
+      // pinned scroll, layer by layer: the base is annotated as the pin starts; the unshielded and shielded
+      // layers lift together and the unshielded one lands (annotated); then the shielded one lifts on and lands
       frames.add(now => {
         if (!seen(sec)) return;
         const r = pin.getBoundingClientRect();
         const total = pin.offsetHeight - sticky.offsetHeight;
         const p = clamp(((pin._stick || 80) - r.top) / (total || 1));
-        const gp = EP(clamp(p / 0.6));
-        L.top.style.transform = `translateY(${((1 - gp) * 244.8).toFixed(2)}px)`;
-        L.mid.style.transform = `translateY(${((1 - gp) * 122.4).toFixed(2)}px)`;
+        const g1 = EP(clamp((p - 0.06) / 0.27)), g2 = EP(clamp((p - 0.36) / 0.27));
+        L.top.style.transform = `translateY(${((2 - g1 - g2) * 122.4).toFixed(2)}px)`;
+        L.mid.style.transform = `translateY(${((1 - g1) * 122.4).toFixed(2)}px)`;
+        show(GRP[0], p > 0.02);
+        show(GRP[1], g1 > 0.985);
+        show(GRP[2], g2 > 0.985);
+        const gp = g2;
         if (gp > 0.985 && !isDone) finish();
         if (gp < 0.9 && isDone) { isDone = false; fig.classList.remove('done'); }
         if (isDone) {

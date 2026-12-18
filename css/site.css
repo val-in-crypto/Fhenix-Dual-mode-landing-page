@@ -180,6 +180,14 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-a
 .tagx.on-slab{color:#8fa3ad}
 .tagx.flash{animation:flash .9s var(--ease-precise)}
 @keyframes flash{0%{background:var(--accent);color:var(--on-accent)}100%{background:transparent}}
+/* S03 annotations, one group per layer: the mark pops, the leader draws out, then the label decrypts */
+.s03-ill .grp .mk{transform-box:fill-box;transform-origin:center;transform:scale(0);transition:transform 160ms var(--ease-precise)}
+.s03-ill .grp .lead{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 320ms var(--ease-precise) 80ms}
+.s03-ill .grp .tagx{opacity:0;transition:opacity 160ms var(--ease-precise) 240ms}
+.s03-ill .grp.on .mk{transform:none}
+.s03-ill .grp.on .lead{stroke-dashoffset:0}
+.s03-ill .grp.on .tagx{opacity:1}
+.s03-ill .grp:not(.on) *{transition-duration:120ms;transition-delay:0s}
 .s03-ill .over{opacity:0;transition:opacity var(--d-ui) var(--ease-precise)}
 .s03-ill.done .over{opacity:1}
 .s03-ill .rest{clip-path:inset(0 0 100% 0)}
